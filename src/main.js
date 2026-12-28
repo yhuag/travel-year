@@ -115,6 +115,7 @@ function play() {
 let onStop = null;
 function stop() {
   playing = false;
+  document.body.classList.remove('watching');
   const done = onStop; onStop = null;
   if (done) done();
   renderControls();
@@ -304,8 +305,10 @@ function renderControls() {
 const fileName = (ext) => `travel-year-${state.year || 'trip'}.${ext}`;
 const say = (text) => { $('status').textContent = text; };
 
-$('play').addEventListener('click', () => (playing ? stop() : play()));
-$('stagePlay').addEventListener('click', () => (playing ? stop() : play()));
+// On a phone the picture takes the whole screen while you watch a preview you asked for.
+const watch = () => { if (playing) return stop(); document.body.classList.add('watching'); play(); };
+$('play').addEventListener('click', watch);
+$('stagePlay').addEventListener('click', watch);
 $('share').addEventListener('click', async () => {
   const link = shareLink();
   try { await navigator.clipboard.writeText(link); say('已複製連結，貼給朋友就能看到這趟行程'); }

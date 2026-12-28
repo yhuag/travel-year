@@ -19,7 +19,7 @@ button { cursor: pointer; }
 .app { display: grid; grid-template-columns: 380px 1fr; height: 100dvh; }
 
 /* ------------------------------------------------ panel */
-.panel { display: flex; flex-direction: column; gap: 16px; padding: 28px 24px 20px; border-right: 1px solid var(--line); min-height: 0; }
+.panel { display: flex; flex-direction: column; gap: 16px; padding: 28px 24px 20px; border-right: 1px solid var(--line); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .brand h1 { margin: 0; font-size: 30px; font-weight: 700; font-stretch: 125%; letter-spacing: -0.01em; line-height: 1.1; }
 .brand p { margin: 8px 0 0; color: var(--sub); }
 
@@ -39,7 +39,7 @@ input[type='text']:focus { border-color: var(--route); outline: none; box-shadow
 #results .bulk span { display: grid; gap: 2px; }
 #results .bulk small { white-space: normal; line-height: 1.45; }
 
-.stops { flex: 1; min-height: 120px; margin: 0; padding: 0; list-style: none; overflow-y: auto; counter-reset: stop; }
+.stops { flex: none; margin: 0; padding: 0; list-style: none; counter-reset: stop; }
 .stop { display: grid; grid-template-columns: 30px 1fr auto 32px; align-items: center; gap: 4px; min-height: 46px; border-bottom: 1px solid var(--line); background: var(--paper); counter-increment: stop; }
 .stop { cursor: grab; touch-action: pan-y; }
 .stop .grip { display: grid; place-items: center; height: 46px; color: var(--sub); font-size: 13px; font-variant-numeric: tabular-nums; touch-action: none; }
@@ -54,7 +54,7 @@ input[type='text']:focus { border-color: var(--route); outline: none; box-shadow
 .stop .remove { width: 32px; height: 32px; border: 0; border-radius: 6px; background: none; color: var(--sub); font-size: 18px; line-height: 1; }
 .stop .remove:hover { background: var(--wash); color: var(--ink); }
 .stop.dragging { opacity: 0.35; }
-.empty { flex: 1; margin: 0; padding: 18px 0; color: var(--sub); }
+.empty { flex: none; margin: 0; padding: 18px 0; color: var(--sub); }
 .stops:empty { display: none; }
 
 .list-actions { display: flex; gap: 8px; }
@@ -91,12 +91,6 @@ button:disabled { opacity: 0.45; cursor: default; }
 .stage-play:hover { background: #1941b8; }
 .stage-play[hidden] { display: none; }
 
-@media (max-width: 820px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: 58dvh auto; height: auto; }
-  .stage { order: -1; height: 58dvh; }
-  .panel { border-right: 0; }
-  .stops { overflow: visible; }
-}
 
 /* ------------------------------------------------ one-tap cities */
 .picker { display: grid; gap: 8px; }
@@ -110,3 +104,34 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 .hint { position: absolute; z-index: 3; transform: translate(14px, -130%); padding: 5px 10px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
 .hint[hidden] { display: none; }
+
+/* ------------------------------------------------ phones and narrow windows
+   The picture stays on top and the editor scrolls beneath it, so every tap shows its result.
+   It shrinks while you type (the keyboard needs the room) and fills the screen while you watch. */
+@media (max-width: 820px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: 44dvh minmax(0, 1fr); transition: grid-template-rows 0.3s; overflow: hidden; }
+  .app:has(.panel input:focus) { grid-template-rows: 24dvh minmax(0, 1fr); }
+  body.watching .app { grid-template-rows: 100dvh 0; }
+  .stage { order: -1; }
+  #canvas { max-width: calc(100% - 24px); max-height: calc(100% - 24px); }
+  .stage-play { right: 12px; top: 12px; height: 40px; padding: 0 16px; font-size: 14px; }
+
+  .panel { gap: 14px; padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--line); }
+  .brand h1 { font-size: 22px; }
+  .brand p { display: none; }
+  input[type='text'] { font-size: 16px; } /* smaller text makes iOS zoom the page on focus */
+
+  .picker .tabs { gap: 20px; }
+  .picker .tabs button { padding: 6px 0 8px; font-size: 15px; }
+  .picker .chips { flex-wrap: nowrap; max-height: none; overflow-x: auto; overflow-y: hidden; padding: 2px 2px 6px; scrollbar-width: none; }
+  .picker .chips::-webkit-scrollbar { display: none; }
+  .picker .chips button { flex: none; height: 40px; padding: 0 16px; font-size: 15px; }
+
+  .stop { grid-template-columns: 30px 1fr auto 40px; min-height: 54px; }
+  .stop .leg { padding: 7px 11px; }
+  .stop .remove { width: 40px; height: 40px; }
+  .list-actions button, .choice button { height: 44px; }
+  .actions button { height: 46px; }
+  .swatches { gap: 14px; }
+  .swatches button { width: 36px; height: 36px; }
+}
