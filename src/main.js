@@ -5,7 +5,7 @@ import { ROUTES } from './render.js';
 import { searchCities, parseItinerary, splitItinerary, countryZh, quickPicks, nearestCity, cityAt } from './cities.js';
 import { buildTimeline, frameAt, draw, globeAt } from './render.js';
 import { vec, lonLat, angle, clamp, EARTH_KM } from './geo.js';
-import { downloadImage, recordVideo } from './export.js';
+import { download, makeImage, recordVideo } from './export.js';
 
 const FORMATS = { tall: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
 const STORE = 'travel-year:v1';
@@ -33,9 +33,11 @@ function shareLink() {
   return `${location.origin}${location.pathname}#${q}`;
 }
 function fromLink() {
-  const q = new URLSearchParams(location.hash.slice(1));
+  // The trip rides in the #fragment; the "open in Chrome" hand-off has to use ?query instead.
+  const inHash = new URLSearchParams(location.hash.slice(1));
+  const q = inHash.get('trip') ? inHash : new URLSearchParams(location.search);
   if (!q.get('trip')) return null;
-  history.replaceState(null, '', location.pathname + location.search); // later edits belong to the visitor
+  history.replaceState(null, '', location.pathname); // later edits belong to the visitor
   const stops = q.get('trip').split(';').slice(0, 200).map((part) => {
     const m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(g?)$/.exec(part);
     const city = m && cityAt(Number(m[1]), Number(m[2]));
@@ -314,10 +316,67 @@ $('share').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(link); say('已複製連結，貼給朋友就能看到這趟行程'); }
   catch { prompt('複製這個連結：', link); }
 });
+// ---- handing over the file
+// A computer just downloads. A phone gets a sheet with the finished file and a save button,
+// because a phone browser only saves or shares in answer to a tap (the video is ready long
+// after the tap that started it), and the browsers built into Messenger, LINE, Instagram
+// and the like drop downloads without saying so.
+const UA = navigator.userAgent;
+const IN_APP = /FBAN|FBAV|FB_IAB|FB4A|Instagram|Line\/|MicroMessenger|KAKAOTALK|Threads|; wv\)/i.test(UA);
+const ANDROID = /Android/i.test(UA);
+const PHONE = IN_APP || matchMedia('(pointer: coarse)').matches;
+
+// Opens this page, with the current trip, in Chrome on Android.
+function chromeLink() {
+  const here = new URL(shareLink());
+  const path = `${here.host}${here.pathname}?${here.hash.slice(1)}`;
+  return `intent://${path}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(`https://${path}`)};end`;
+}
+for (const a of document.querySelectorAll('[data-open-chrome]')) {
+  a.hidden = !ANDROID;
+  a.addEventListener('click', () => { a.href = chromeLink(); });
+}
+for (const el of document.querySelectorAll('[data-in-app]')) el.hidden = !IN_APP;
+
+const sheet = $('saveSheet');
+let held = null; // { blob, name, url }
+function closeSheet() {
+  sheet.hidden = true;
+  $('savePreview').replaceChildren();
+  if (held) URL.revokeObjectURL(held.url);
+  held = null;
+}
+function hand(blob, name, done) {
+  if (!PHONE) { download(blob, name); return say(done); }
+  closeSheet();
+  held = { blob, name, url: URL.createObjectURL(blob) };
+  const video = blob.type.startsWith('video/');
+  const view = document.createElement(video ? 'video' : 'img');
+  view.src = held.url;
+  if (video) Object.assign(view, { controls: true, playsInline: true, muted: true, loop: true });
+  else view.alt = '你的 Travel Year 海報';
+  $('savePreview').replaceChildren(view);
+  $('saveTitle').textContent = video ? '影片做好了' : '圖片做好了';
+  $('saveTip').textContent = video ? '' : '也可以長按上面的圖片來儲存。';
+  const file = new File([blob], name, { type: blob.type });
+  $('saveShare').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+  Object.assign($('saveFile'), { href: held.url, download: name });
+  sheet.hidden = false;
+  say(video ? '影片做好了，請在跳出的視窗按儲存' : '圖片做好了，請在跳出的視窗按儲存');
+}
+$('saveShare').addEventListener('click', async () => {
+  if (!held) return;
+  try {
+    await navigator.share({ files: [new File([held.blob], held.name, { type: held.blob.type })] });
+  } catch (err) {
+    if (err.name !== 'AbortError') $('saveTip').textContent = '這個瀏覽器不讓網頁分享檔案，請改按「下載檔案」，或改用 Chrome、Safari 開啟。';
+  }
+});
+$('saveClose').addEventListener('click', closeSheet);
+
 $('png').addEventListener('click', async () => {
   paint();
-  await downloadImage(canvas, fileName('png'));
-  say('已下載圖片');
+  hand(await makeImage(canvas), fileName('png'), '已下載圖片');
 });
 $('video').addEventListener('click', async () => {
   if (recording) return stop();
@@ -332,8 +391,9 @@ $('video').addEventListener('click', async () => {
   let finished = false;
   onStop = async () => {
     recording = false;
-    const saved = await recorder.finish(finished ? fileName(recorder.ext) : null);
-    say(saved ? `已下載影片（${recorder.ext.toUpperCase()}）` : '已取消錄製');
+    const blob = await recorder.finish(finished);
+    if (blob) hand(blob, fileName(recorder.ext), `已下載影片（${recorder.ext.toUpperCase()}）`);
+    else say('已取消錄製');
   };
   play();
   const total = timeline.total;

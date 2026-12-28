@@ -56,6 +56,10 @@
             <button type="button" data-theme="night">夜航</button>
           </div>
           <div class="swatches" role="group" aria-label="航線顏色" id="swatches"></div>
+          <p class="in-app" data-in-app hidden>
+            你正在 App 的內建瀏覽器裡，這裡通常存不了圖片和影片。請點右上角的「⋯」選「在瀏覽器中開啟」。
+            <a data-open-chrome href="#" hidden>用 Chrome 開啟</a>
+          </p>
           <div class="actions">
             <button id="play" type="button" class="primary">播放動畫</button>
             <button id="png" type="button">下載圖片</button>
@@ -74,5 +78,19 @@
       </section>
     </main>
     <script type="module" src="/src/main.js"></script>
+    <div class="save-sheet" id="saveSheet" role="dialog" aria-modal="true" aria-labelledby="saveTitle" hidden>
+      <div class="save-card">
+        <h2 id="saveTitle">圖片做好了</h2>
+        <div class="save-preview" id="savePreview"></div>
+        <button id="saveShare" type="button" class="primary">儲存或分享</button>
+        <a id="saveFile" class="button" href="#">下載檔案</a>
+        <p class="save-tip" id="saveTip"></p>
+        <p class="save-tip" data-in-app hidden>
+          按了沒有反應？App 的內建瀏覽器會擋下載，請點右上角的「⋯」選「在瀏覽器中開啟」。
+          <a data-open-chrome href="#" hidden>用 Chrome 開啟</a>
+        </p>
+        <button id="saveClose" type="button">關閉</button>
+      </div>
+    </div>
   </body>
 </html>

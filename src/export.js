@@ -1,6 +1,8 @@
 // PNG and video export straight from the preview canvas.
+// These only make the file; main.js decides how to hand it to the person
+// (a plain download on a computer, a save sheet on a phone).
 
-function save(blob, name) {
+export function download(blob, name) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
@@ -8,8 +10,8 @@ function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
-export function downloadImage(canvas, name) {
-  return new Promise((resolve) => canvas.toBlob((blob) => { save(blob, name); resolve(); }, 'image/png'));
+export function makeImage(canvas) {
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
 // Records whatever is drawn on the canvas from now until finish() is called.
@@ -24,13 +26,12 @@ export function recordVideo(canvas, fps = 30) {
   recorder.start();
   return {
     ext: mimeType.startsWith('video/mp4') ? 'mp4' : 'webm',
-    // Pass a file name to save, or null to throw the recording away.
-    finish(name) {
+    // Resolves with the recording, or null when keep is false.
+    finish(keep) {
       return new Promise((resolve) => {
         recorder.onstop = () => {
           recorder.stream.getTracks().forEach((t) => t.stop());
-          if (name) save(new Blob(chunks, { type: mimeType.split(';')[0] }), name);
-          resolve(Boolean(name));
+          resolve(keep ? new Blob(chunks, { type: mimeType.split(';')[0] }) : null);
         };
         recorder.stop();
       });
