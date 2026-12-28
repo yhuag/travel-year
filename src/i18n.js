@@ -20,7 +20,7 @@ const TEXT = {
   heading: ['我的年度飛行旅程', 'My year in flights'],
   intro: ['照順序加入今年去過的城市就好，不用填日期。可以點城市、點地球，或貼上整串行程。',
     'Add the cities you visited this year, in order. No dates needed. Tap a city, tap the globe, or paste a whole itinerary.'],
-  name: ['名字', 'Name'],
+  name: ['我的名字', 'My name'],
   namePlaceholder: ['顯示在圖上的名字', 'Name shown on the poster'],
   year: ['年份', 'Year'],
   searchPlaceholder: ['加入城市，或貼上整串：台北、東京、TPE-NRT', 'Add a city, or paste a list: Taipei, Tokyo, TPE-NRT'],
