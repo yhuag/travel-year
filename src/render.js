@@ -631,8 +631,15 @@ export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', m
   // ---- words
   const m = 76 * u;
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = T.sub; font(ctx, 500, 34 * u);
-  ctx.fillText(name || 'Travel year', m, m + 30 * u);
+  if (name) { // the traveller's name leads the poster; shrink only if it would run off the page
+    ctx.fillStyle = T.ink; font(ctx, 650, 48 * u);
+    const room = (shape === 'wide' ? 620 : 430) * u, w = ctx.measureText(name).width;
+    if (w > room) font(ctx, 650, (48 * u * room) / w);
+    ctx.fillText(name, m, m + 34 * u);
+  } else {
+    ctx.fillStyle = T.sub; font(ctx, 500, 34 * u);
+    ctx.fillText('Travel year', m, m + 30 * u);
+  }
   const yearSize = (shape === 'square' ? 112 : 150) * u;
   ctx.fillStyle = T.ink; font(ctx, 700, yearSize, 'expanded');
   ctx.fillText(String(year), m - 6 * u, m + 34 * u + yearSize * 0.9);

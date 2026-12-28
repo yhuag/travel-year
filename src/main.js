@@ -19,8 +19,7 @@ const nf = new Intl.NumberFormat('en-US');
 
 function sample() {
   const pick = (n) => ({ ...searchCities(n, 1)[0], mode: 'air' });
-  const stops = ['Taipei', 'Tokyo', 'Taipei', 'Singapore', 'Taipei', 'Amsterdam', 'Paris', 'New York', 'San Francisco', 'Taipei'].map(pick);
-  stops[6].mode = 'ground';
+  const stops = ['Taipei', 'Tokyo', 'Paris', 'New York', 'Taipei'].map(pick); // short enough to clear and replace at a glance
   return { name: '', year: String(new Date().getFullYear()), format: 'tall', theme: 'day', stops };
 }
 // A trip can travel in a link: "#trip=25.048,121.532;35.690,139.692g&year=2026".
