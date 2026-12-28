@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "cities": "node scripts/build-cities.mjs"
+    "cities": "node scripts/build-cities.mjs",
+    "deploy": "sh scripts/deploy.sh"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.1",

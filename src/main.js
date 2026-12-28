@@ -24,7 +24,7 @@ function sample() {
 }
 // A trip can travel in a link: "#trip=25.048,121.532;35.690,139.692g&year=2026".
 // Only coordinates and a few checked settings are read from it; cities are looked up locally.
-const SITE = /^(localhost|127\.|\[::1\]|$)/.test(location.hostname) ? 'Travel Year' : location.host.replace(/^www\./, '');
+const SITE = /^(localhost|127\.|\[::1\]|$)/.test(location.hostname) ? 'Travel Year' : (location.host + location.pathname).replace(/^www\./, '').replace(/\/(index\.html)?$/, '');
 function shareLink() {
   const q = new URLSearchParams();
   q.set('trip', state.stops.map((s) => `${s.lat.toFixed(3)},${s.lon.toFixed(3)}${s.mode === 'ground' ? 'g' : ''}`).join(';'));
