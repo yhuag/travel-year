@@ -1,0 +1,13 @@
+# The small service behind Travel Year's video passes, invite codes and the shared distance board.
+# Deploy with `npm run api:deploy` (needs `npx wrangler login` once).
+name = "travel-year-api"
+main = "src/worker.js"
+compatibility_date = "2026-05-01"
+
+[vars]
+ORIGINS = "https://yhuag.github.io"       # sites allowed to call this, comma separated
+PRODUCT_ID = "XaccZ1N44qhEeuUTLHWc4g=="   # the Gumroad product whose license keys make a supporter
+
+[[d1_databases]]
+binding = "DB"
+database_name = "travel-year"

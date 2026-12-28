@@ -7,7 +7,8 @@ import { buildTimeline, frameAt, draw, globeAt } from './render.js';
 import { vec, lonLat, angle, clamp, EARTH_KM } from './geo.js';
 import { download, makeImage, recordVideo } from './export.js';
 import { lang, setLang, t, listJoin, cityName, translatePage } from './i18n.js';
-import { STORE_SETUP, supporterOffered, isSupporter, signature, setSignature, unlock } from './supporter.js';
+import { STORE_SETUP, supporterOffered, isSupporter, signature, setSignature, unlock, supporterKey } from './supporter.js';
+import { clubOn, club, onClub, hello, made, mayRecord, newGift, inviteParam, videoOpen } from './club.js';
 
 const FORMATS = { tall: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
 const STORE = 'travel-year:v1';
@@ -35,6 +36,7 @@ function shareLink() {
   if (state.name) q.set('name', state.name);
   q.set('year', state.year); q.set('f', state.format); q.set('t', state.theme); q.set('c', state.color || 'blue');
   if (state.line === 'dash') q.set('l', 'dash');
+  if (inviteParam()) q.set('r', inviteParam()); // whoever opens this came through me
   return `${location.origin}${location.pathname}#${q}`;
 }
 function fromLink() {
@@ -302,7 +304,10 @@ function renderControls() {
     $(id).disabled = !hasRoute || recording;
   }
   $('stagePlay').hidden = !hasRoute || recording;
-  $('video').textContent = recording ? t('cancelVideo') : t('video');
+  const left = recording || videoOpen() ? '' : club.free ? t('videoFree') : t('videoLeft', { n: club.credits });
+  const note = document.createElement('small');
+  note.textContent = left;
+  $('video').replaceChildren(recording ? t('cancelVideo') : t('video'), ...(left ? [note] : []));
   $('video').disabled = !hasRoute || (playing && !recording);
   $('png').disabled = playing;
   $('home').disabled = state.stops.length < 2;
@@ -410,6 +415,7 @@ $('payForm').addEventListener('submit', async (e) => {
   if (problem) { $('payNote').textContent = t(problem); return; }
   paySheet.hidden = true;
   $('payCode').value = '';
+  hello(supporterKey());
   renderSupporter();
   paint();
   say(t('payThanks'));
@@ -418,12 +424,78 @@ $('payForm').addEventListener('submit', async (e) => {
 $('sign').addEventListener('input', () => { setSignature($('sign').value); paint(); });
 renderSupporter();
 
+// ---- video downloads, invites, gift passes and the shared board
+const clubSheet = $('clubSheet');
+const MOON_KM = 384400, SUN_KM = 149600000, ROUND_KM = 40075;
+function openClub() {
+  $('clubTitle').textContent = t(club && !club.free && !club.credits && !videoOpen() ? 'clubOut' : 'clubTitle');
+  $('clubLink').value = shareLink();
+  $('clubCount').textContent = club ? t('clubCount', { a: club.invited, cap: club.inviteCap, n: club.credits }) : '';
+  $('clubSupport').hidden = isSupporter() || !supporterOffered;
+  clubSheet.hidden = false;
+}
+function renderClub() {
+  const supporter = isSupporter();
+  $('clubOpen').hidden = !club || supporter;
+  if (club) $('clubOpen').textContent = t('clubOpen', { a: club.invited, cap: club.inviteCap });
+  $('giftMake').hidden = !club || !club.supporter;
+  if (club) {
+    $('giftMake').textContent = club.giftsLeft ? t('giftMake', { n: club.giftsLeft }) : t('giftNone');
+    $('giftMake').disabled = !club.giftsLeft;
+  }
+  const total = club && club.total;
+  $('board').hidden = !total || !total.travellers;
+  if (total && total.travellers) {
+    const [goal, key] = total.km < MOON_KM ? [MOON_KM, 'boardMoon'] : [SUN_KM, 'boardSun'];
+    const share = (total.km / goal) * 100;
+    const laps = total.km / ROUND_KM;
+    $('boardText').textContent = t('board', { n: nf.format(total.travellers), km: nf.format(total.km), laps: laps < 10 ? laps.toFixed(1) : nf.format(Math.round(laps)) });
+    $('boardNext').textContent = t(key, { pct: share < 10 ? share.toFixed(1) : Math.round(share) });
+    $('boardBar').style.width = `${Math.max(2, Math.min(100, share))}%`;
+  }
+  renderControls();
+}
+async function copy(text, done) {
+  try { await navigator.clipboard.writeText(text); say(done); }
+  catch { prompt(t('copyPrompt'), text); }
+}
+$('clubOpen').addEventListener('click', openClub);
+$('clubClose').addEventListener('click', () => { clubSheet.hidden = true; });
+$('clubSupport').addEventListener('click', () => { clubSheet.hidden = true; openPay(); });
+$('clubCopy').addEventListener('click', async () => { await copy(shareLink(), t('clubCopied')); clubSheet.hidden = true; });
+$('giftMake').addEventListener('click', async () => {
+  const token = await newGift();
+  if (!token) return renderClub();
+  const link = new URL(shareLink());
+  link.hash = `${link.hash.slice(1)}&g=${token}`;
+  copy(String(link), t('giftCopied'));
+});
+// A saved picture or video counts the trip on the board, and settles a friend's invite.
+async function saved() {
+  const answer = await made(timeline.stats.km);
+  if (answer && answer.thanked) say(t('thanked'));
+}
+if (clubOn) {
+  $('payItemClub').hidden = false;
+  document.querySelector('.pay-lead[data-t="payLead"]').textContent = t('payLeadClub');
+  onClub(renderClub);
+  hello(supporterKey()).then((answer) => {
+    if (!answer) return;
+    document.querySelector('.credits').innerHTML = t('creditsClub');
+    if (answer.gifted) say(t('gifted'));
+    else if (answer.giftGone) say(t('giftGone'));
+    else if (answer.joined) say(t('joined'));
+  });
+}
+
 $('png').addEventListener('click', async () => {
   paint();
   hand(await makeImage(canvas), fileName('png'), t('imageSaved'));
+  saved();
 });
 $('video').addEventListener('click', async () => {
   if (recording) return stop();
+  if (clubOn && !isSupporter() && !(await mayRecord())) return openClub();
   let recorder;
   try {
     recorder = recordVideo(canvas);
@@ -436,7 +508,7 @@ $('video').addEventListener('click', async () => {
   onStop = async () => {
     recording = false;
     const blob = await recorder.finish(finished);
-    if (blob) hand(blob, fileName(recorder.ext), t('videoSaved', { ext: recorder.ext.toUpperCase() }));
+    if (blob) { hand(blob, fileName(recorder.ext), t('videoSaved', { ext: recorder.ext.toUpperCase() })); saved(); }
     else say(t('recordingCancelled'));
   };
   play();

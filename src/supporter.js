@@ -24,6 +24,7 @@ function read() {
 }
 function write(next) { saved = next; localStorage.setItem(KEY, JSON.stringify(next)); }
 export const isSupporter = () => Boolean(read().code);
+export const supporterKey = () => read().code || '';
 export const signature = () => (read().sign || '').slice(0, 30);
 export function setSignature(text) {
   write({ ...read(), sign: text.slice(0, 30) });

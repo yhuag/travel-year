@@ -21,6 +21,7 @@
       <span data-t="inApp">這是 App 的內建瀏覽器，存不了圖片和影片。請點右上角「⋯」選「在瀏覽器中開啟」。</span>
       <a data-open-chrome data-t="openChrome" href="#" hidden>用 Chrome 開啟</a>
     </p>
+    <p class="board" id="board" hidden><span id="boardText"></span><span class="board-bar"><i id="boardBar"></i></span><span id="boardNext"></span></p>
     <main class="app">
       <aside class="panel">
         <header class="brand">
@@ -73,6 +74,7 @@
             <div id="signField" class="sign" hidden>
               <p class="unlocked" data-t="supporterOn">Supporter unlocked</p>
               <label><span data-t="signLabel">Sign the bottom-right corner? (optional)</span><input id="sign" type="text" maxlength="30" data-t-placeholder="signPlaceholder" /></label>
+              <button id="giftMake" type="button" hidden></button>
             </div>
           </div>
           <div class="actions">
@@ -81,6 +83,7 @@
             <button id="video" type="button">下載影片</button>
             <button id="share" type="button" data-t="share">複製連結</button>
           </div>
+          <button id="clubOpen" type="button" class="club-open" hidden></button>
           <p id="status" class="status" role="status"></p>
           <p class="credits" data-t-html="credits">行程只存在你的瀏覽器裡，不會上傳。城市資料來自 <a href="https://www.geonames.org/" rel="noopener">GeoNames</a>（CC BY 4.0），地圖來自 Natural Earth，中文地名來自 Wikidata。排行榜的里程是概略估算，僅供娛樂。</p>
         </footer>
@@ -108,11 +111,24 @@
         <button id="saveClose" type="button" data-t="close">關閉</button>
       </div>
     </div>
+    <div class="save-sheet" id="clubSheet" role="dialog" aria-modal="true" aria-labelledby="clubTitle" hidden>
+      <div class="save-card">
+        <h2 id="clubTitle"></h2>
+        <p class="pay-lead" data-t="clubHow"></p>
+        <input id="clubLink" class="club-link" type="text" readonly />
+        <button id="clubCopy" type="button" class="primary" data-t="clubCopy"></button>
+        <p class="save-tip" id="clubCount"></p>
+        <p class="save-tip" data-t="clubDay"></p>
+        <button id="clubSupport" type="button" class="quiet" data-t="clubSupport"></button>
+        <button id="clubClose" type="button" data-t="close"></button>
+      </div>
+    </div>
     <div class="save-sheet" id="paySheet" role="dialog" aria-modal="true" aria-labelledby="payTitle" hidden>
       <form class="save-card" id="payForm">
         <h2 id="payTitle" data-t="payTitle">Support Travel Year</h2>
         <p class="pay-lead" data-t="payLead">Travel Year is free and stays free. If you enjoy it, buy me a coffee and you get:</p>
         <ul class="pay-list">
+          <li id="payItemClub" data-t="payItemClub" hidden></li>
           <li data-t="payItem1">No site address on your poster and video</li>
           <li data-t="payItem2">Or your own signature there, like @yourhandle</li>
           <li data-t="payItem3">Supporter styles as they are added</li>
