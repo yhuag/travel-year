@@ -15,8 +15,8 @@ export function setLang(next) {
 // key: [中文, English]
 const TEXT = {
   title: ['Travel Year：把一整年的旅行畫成一張航線圖', 'Travel Year: your year of travel as one flight map'],
-  description: ['點幾個城市，就能得到一段年度航線動畫與海報：國家、城市、航段、里程，還有你在旅行家排行榜上的名次。免費、免註冊，行程只存在你的瀏覽器裡。',
-    'Tap a few cities and get an animated flight map and poster of your year: countries, cities, flights, distance, and your rank among history\'s great travellers. Free, no sign-up, and your trip stays in your browser.'],
+  description: ['點幾個城市，就能得到一段年度航線動畫與海報：國家、城市、航段、里程，還有你在旅行家排行榜上的名次。免費、免註冊。',
+    'Tap a few cities and get an animated flight map and poster of your year: countries, cities, flights, distance, and your rank among history\'s great travellers. Free, no sign-up.'],
   heading: ['我的年度飛行旅程', 'My year in flights'],
   intro: ['加入今年去過的城市，就會畫成一張會動的航線圖。',
     'Add the cities you visited this year and watch them become one animated flight map.'],
