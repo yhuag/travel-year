@@ -1,0 +1,23 @@
+{
+  "name": "travel-year",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "cities": "node scripts/build-cities.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "d3-geo": "^3.1.2",
+    "sortablejs": "^1.15.7",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "all-the-cities": "^3.1.0",
+    "opencc-js": "^1.4.2",
+    "vite": "^8.4.6"
+  }
+}

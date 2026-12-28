@@ -1,0 +1,407 @@
+import '@fontsource-variable/archivo/wdth.css';
+import './style.css';
+import Sortable from 'sortablejs';
+import { ROUTES } from './render.js';
+import { searchCities, parseItinerary, splitItinerary, countryZh, quickPicks, nearestCity, cityAt } from './cities.js';
+import { buildTimeline, frameAt, draw, globeAt } from './render.js';
+import { vec, lonLat, angle, clamp, EARTH_KM } from './geo.js';
+import { downloadImage, recordVideo } from './export.js';
+
+const FORMATS = { tall: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
+const STORE = 'travel-year:v1';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const nf = new Intl.NumberFormat('en-US');
+
+// ---------------------------------------------------------------- state
+// A trip is just an ordered list of stops. `mode` describes how you arrived at that stop.
+
+function sample() {
+  const pick = (n) => ({ ...searchCities(n, 1)[0], mode: 'air' });
+  const stops = ['Taipei', 'Tokyo', 'Taipei', 'Singapore', 'Taipei', 'Amsterdam', 'Paris', 'New York', 'San Francisco', 'Taipei'].map(pick);
+  stops[6].mode = 'ground';
+  return { name: '', year: String(new Date().getFullYear()), format: 'tall', theme: 'day', stops };
+}
+// A trip can travel in a link: "#trip=25.048,121.532;35.690,139.692g&year=2026".
+// Only coordinates and a few checked settings are read from it; cities are looked up locally.
+const SITE = /^(localhost|127\.|\[::1\]|$)/.test(location.hostname) ? 'Travel Year' : location.host.replace(/^www\./, '');
+function shareLink() {
+  const q = new URLSearchParams();
+  q.set('trip', state.stops.map((s) => `${s.lat.toFixed(3)},${s.lon.toFixed(3)}${s.mode === 'ground' ? 'g' : ''}`).join(';'));
+  if (state.name) q.set('name', state.name);
+  q.set('year', state.year); q.set('f', state.format); q.set('t', state.theme); q.set('c', state.color || 'blue');
+  return `${location.origin}${location.pathname}#${q}`;
+}
+function fromLink() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (!q.get('trip')) return null;
+  history.replaceState(null, '', location.pathname + location.search); // later edits belong to the visitor
+  const stops = q.get('trip').split(';').slice(0, 200).map((part) => {
+    const m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(g?)$/.exec(part);
+    const city = m && cityAt(Number(m[1]), Number(m[2]));
+    return city && { ...city, mode: m[3] ? 'ground' : 'air' };
+  }).filter(Boolean);
+  if (!stops.length) return null;
+  const year = q.get('year') || '';
+  return {
+    name: (q.get('name') || '').slice(0, 40),
+    year: /^\d{1,4}$/.test(year) ? year : String(new Date().getFullYear()),
+    format: FORMATS[q.get('f')] ? q.get('f') : 'tall',
+    theme: q.get('t') === 'night' ? 'night' : 'day',
+    color: ROUTES[q.get('c')] ? q.get('c') : 'blue',
+    stops,
+  };
+}
+function load() {
+  const shared = fromLink();
+  if (shared) return shared;
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE));
+    if (s && Array.isArray(s.stops) && FORMATS[s.format]) return s;
+  } catch { /* fall through to the sample trip */ }
+  return sample();
+}
+
+const state = load();
+let timeline = buildTimeline(state.stops);
+let playing = false;   // preview or recording in progress
+let recording = false;
+let playStart = 0;
+let dragFrom = null;
+let manual = null;     // globe centre chosen by dragging, used for the still picture
+
+const canvas = $('canvas');
+const ctx = canvas.getContext('2d');
+
+function commit({ keepView = false } = {}) {
+  localStorage.setItem(STORE, JSON.stringify(state));
+  timeline = buildTimeline(state.stops);
+  if (!keepView) manual = null;
+  renderList();
+  renderPicker();
+  renderControls();
+  paint();
+}
+
+// ---------------------------------------------------------------- picture
+
+// The still picture: the end of the animation, turned to wherever the globe was dragged.
+function stillFrame() {
+  const frame = frameAt(timeline, timeline.still);
+  if (manual) frame.center = manual;
+  return frame;
+}
+
+function paint(t = timeline.still) {
+  const [w, h] = FORMATS[state.format];
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const frame = playing ? frameAt(timeline, t) : stillFrame();
+  draw(ctx, w, h, timeline, frame, { ...state, mark: SITE, moving: Boolean(dragFrom?.moved) });
+}
+
+function tick(now) {
+  if (!playing) return;
+  const t = (now - playStart) / 1000;
+  paint(Math.min(t, timeline.total));
+  if (t >= timeline.total) return stop();
+  requestAnimationFrame(tick);
+}
+function play() {
+  playing = true;
+  playStart = performance.now();
+  renderControls();
+  requestAnimationFrame(tick);
+}
+let onStop = null;
+function stop() {
+  playing = false;
+  const done = onStop; onStop = null;
+  if (done) done();
+  renderControls();
+  paint();
+}
+
+// ---------------------------------------------------------------- itinerary list
+
+const list = $('stops');
+function renderList() {
+  const pts = state.stops.map((s) => vec(s.lon, s.lat));
+  list.innerHTML = state.stops.map((s, i) => {
+    const km = i ? Math.round(angle(pts[i - 1], pts[i]) * EARTH_KM) : 0;
+    const leg = i
+      ? `<button type="button" class="leg" data-mode="${s.mode}" title="切換飛行或陸路">${s.mode === 'ground' ? '陸路' : '飛行'} ${nf.format(km)} km</button>`
+      : '<span class="start">出發</span>';
+    return `<li class="stop">
+      <span class="grip" title="拖曳調整順序"></span>
+      <span class="city">${esc(s.name)}<small>${esc([s.zh, countryZh(s.cc)].filter(Boolean).join('・'))}</small></span>
+      ${leg}
+      <button type="button" class="remove" aria-label="移除 ${esc(s.name)}">×</button>
+    </li>`;
+  }).join('');
+  $('empty').hidden = state.stops.length > 0;
+}
+
+list.addEventListener('click', (e) => {
+  const row = e.target.closest('.stop');
+  if (!row) return;
+  const i = [...list.children].indexOf(row);
+  if (e.target.closest('.remove')) state.stops.splice(i, 1);
+  else if (e.target.closest('.leg')) state.stops[i].mode = state.stops[i].mode === 'ground' ? 'air' : 'ground';
+  else return;
+  commit();
+});
+
+Sortable.create(list, {
+  animation: 160,
+  filter: 'button', // the whole row drags, except its buttons
+  preventOnFilter: false,
+  delay: 150, delayOnTouchOnly: true, // on a phone, a quick swipe still scrolls the list
+  ghostClass: 'dragging',
+  onEnd({ oldIndex, newIndex }) {
+    if (oldIndex === newIndex) return;
+    state.stops.splice(newIndex, 0, state.stops.splice(oldIndex, 1)[0]);
+    commit();
+  },
+});
+
+function addStop(...cities) {
+  state.stops.push(...cities.map((city) => ({ ...city, mode: 'air' })));
+  commit({ keepView: true });
+  list.scrollTop = list.scrollHeight;
+}
+
+$('home').addEventListener('click', () => state.stops.length && addStop(state.stops[0]));
+$('clear').addEventListener('click', () => { state.stops = []; commit(); });
+
+// ---------------------------------------------------------------- one-tap cities
+
+const picker = $('picker');
+let region = quickPicks[0].region;
+function renderPicker() {
+  const mine = []; // cities already in the trip, for quick returns home
+  for (const s of state.stops) if (!mine.some((c) => c.name === s.name && c.cc === s.cc)) mine.push(s);
+  const groups = [...(mine.length ? [{ region: '我的', cities: mine.slice(0, 12) }] : []), ...quickPicks];
+  const open = groups.find((g) => g.region === region) || groups[0];
+  picker.innerHTML = `<div class="tabs" role="tablist">${groups.map((g) =>
+    `<button type="button" role="tab" data-region="${g.region}" aria-selected="${g === open}">${g.region}</button>`).join('')}</div>
+    <div class="chips">${open.cities.map((c, i) =>
+    `<button type="button" data-city="${i}" title="${esc(c.name)}">${esc(c.zh || c.name)}</button>`).join('')}</div>`;
+  picker.onclick = (e) => {
+    const tab = e.target.closest('[data-region]'), chip = e.target.closest('[data-city]');
+    if (tab) { region = tab.dataset.region; renderPicker(); }
+    else if (chip) { const c = open.cities[+chip.dataset.city]; addStop(c); say(`已加入 ${c.zh || c.name}`); }
+  };
+}
+
+// ---------------------------------------------------------------- city search
+
+const search = $('search');
+const results = $('results');
+let found = [];
+let active = 0;
+let bulk = null; // { cities, missing } when the box holds a whole itinerary
+
+function renderResults() {
+  const open = search.value.trim() !== '';
+  results.hidden = !open;
+  search.setAttribute('aria-expanded', String(open));
+  if (!open) return;
+  if (bulk) {
+    const route = bulk.cities.map((c) => esc(c.zh || c.name)).join(' → ');
+    const missing = bulk.missing.length ? `<li class="none">找不到：${esc(bulk.missing.join('、'))}。這幾個會略過，可以之後再個別加入。</li>` : '';
+    results.innerHTML = bulk.cities.length
+      ? `<li role="option" class="bulk" data-bulk aria-selected="true"><span><b>一次加入 ${bulk.cities.length} 站</b><small>${route}</small></span></li>${missing}`
+      : '<li class="none">這串文字裡找不到認得的城市。試試用頓號或逗號分開，例如「台北、東京、巴黎」。</li>';
+    return;
+  }
+  results.innerHTML = found.length
+    ? found.map((c, i) => `<li role="option" data-i="${i}" aria-selected="${i === active}">
+        <span>${esc(c.name)}${c.zh ? ` <small>${esc(c.zh)}</small>` : ''}</span><small>${esc(countryZh(c.cc))}</small></li>`).join('')
+    : '<li class="none">找不到這個城市。試試英文名稱，或附近的大城市。</li>';
+}
+function choose(i) {
+  if (bulk) {
+    if (!bulk.cities.length) return;
+    const { cities, missing } = bulk;
+    addStop(...cities);
+    say(missing.length ? `已加入 ${cities.length} 站，略過：${missing.join('、')}` : `已加入 ${cities.length} 站`);
+  } else if (found[i]) addStop(found[i]);
+  else return;
+  search.value = '';
+  bulk = null;
+  found = [];
+  renderResults();
+  search.focus();
+}
+function lookUp() {
+  bulk = splitItinerary(search.value).length > 1 ? parseItinerary(search.value) : null;
+  found = bulk ? [] : searchCities(search.value);
+  active = 0;
+  renderResults();
+}
+search.addEventListener('input', lookUp);
+search.addEventListener('paste', (e) => { // a single-line box would drop line breaks, so keep them as separators
+  const text = e.clipboardData?.getData('text') || '';
+  if (!/[\n\r\t]/.test(text)) return;
+  e.preventDefault();
+  search.setRangeText(text.trim().split(/[\n\r\t]+/).join('、'), search.selectionStart, search.selectionEnd, 'end');
+  lookUp();
+});
+search.addEventListener('keydown', (e) => {
+  if (e.isComposing) return; // let the Chinese IME finish first
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (found.length) active = (active + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length;
+    renderResults();
+  } else if (e.key === 'Enter') choose(active);
+  else if (e.key === 'Escape') { search.value = ''; bulk = null; found = []; renderResults(); }
+});
+results.addEventListener('mousedown', (e) => {
+  e.preventDefault(); // keep focus in the search box
+  const li = e.target.closest('li[data-i], li[data-bulk]');
+  if (li) choose(+li.dataset.i || 0);
+});
+search.addEventListener('blur', () => { results.hidden = true; });
+search.addEventListener('focus', renderResults);
+
+// ---------------------------------------------------------------- name, year, format, theme
+
+$('name').value = state.name;
+$('year').value = state.year;
+$('name').addEventListener('input', (e) => { state.name = e.target.value; commit({ keepView: true }); });
+$('year').addEventListener('input', (e) => { state.year = e.target.value; commit({ keepView: true }); });
+
+document.querySelectorAll('[data-format]').forEach((b) => b.addEventListener('click', () => { state.format = b.dataset.format; commit({ keepView: true }); }));
+const COLOR_NAMES = { blue: '藍', red: '紅', green: '綠', purple: '紫', gold: '金', ink: '墨' };
+$('swatches').innerHTML = Object.keys(ROUTES).map((k) =>
+  `<button type="button" data-color="${k}" aria-label="航線顏色：${COLOR_NAMES[k]}" title="${COLOR_NAMES[k]}"></button>`).join('');
+document.querySelectorAll('[data-color]').forEach((b) => b.addEventListener('click', () => { state.color = b.dataset.color; commit({ keepView: true }); }));
+document.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => { state.theme = b.dataset.theme; commit({ keepView: true }); }));
+
+function renderControls() {
+  document.querySelectorAll('[data-format]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.format === state.format)));
+  document.querySelectorAll('.choice [data-theme]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === state.theme)));
+  document.querySelectorAll('[data-color]').forEach((b) => {
+    b.style.background = ROUTES[b.dataset.color][state.theme === 'night' ? 'night' : 'day'];
+    b.setAttribute('aria-pressed', String(b.dataset.color === (state.color || 'blue')));
+  });
+  $('stage').dataset.theme = state.theme;
+  const hasRoute = timeline.legs.length > 0;
+  for (const id of ['play', 'stagePlay']) { // the same control in the panel and on the picture
+    $(id).textContent = playing && !recording ? '停止' : '播放動畫';
+    $(id).disabled = !hasRoute || recording;
+  }
+  $('stagePlay').hidden = !hasRoute || recording;
+  $('video').textContent = recording ? '取消錄製' : '下載影片';
+  $('video').disabled = !hasRoute || (playing && !recording);
+  $('png').disabled = playing;
+  $('home').disabled = state.stops.length < 2;
+  $('clear').disabled = !state.stops.length;
+}
+
+// ---------------------------------------------------------------- play and export
+
+const fileName = (ext) => `travel-year-${state.year || 'trip'}.${ext}`;
+const say = (text) => { $('status').textContent = text; };
+
+$('play').addEventListener('click', () => (playing ? stop() : play()));
+$('stagePlay').addEventListener('click', () => (playing ? stop() : play()));
+$('share').addEventListener('click', async () => {
+  const link = shareLink();
+  try { await navigator.clipboard.writeText(link); say('已複製連結，貼給朋友就能看到這趟行程'); }
+  catch { prompt('複製這個連結：', link); }
+});
+$('png').addEventListener('click', async () => {
+  paint();
+  await downloadImage(canvas, fileName('png'));
+  say('已下載圖片');
+});
+$('video').addEventListener('click', async () => {
+  if (recording) return stop();
+  let recorder;
+  try {
+    recorder = recordVideo(canvas);
+  } catch {
+    return say('這個瀏覽器不支援錄製影片，請改用 Chrome、Edge 或 Safari。');
+  }
+  recording = true;
+  say(`錄製中，約 ${Math.ceil(timeline.total)} 秒。請停留在這個分頁。`);
+  let finished = false;
+  onStop = async () => {
+    recording = false;
+    const saved = await recorder.finish(finished ? fileName(recorder.ext) : null);
+    say(saved ? `已下載影片（${recorder.ext.toUpperCase()}）` : '已取消錄製');
+  };
+  play();
+  const total = timeline.total;
+  const watch = () => {
+    if (!recording) return;
+    if ((performance.now() - playStart) / 1000 >= total - 0.05) finished = true;
+    else requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
+});
+
+// ---------------------------------------------------------------- drag the globe to frame the still picture
+
+const hint = $('hint');
+// Canvas pixel under the pointer -> the city a tap there would add (still picture only).
+function cityUnder(e) {
+  const box = canvas.getBoundingClientRect();
+  const frame = stillFrame();
+  const at = globeAt(canvas.width, canvas.height, frame,
+    ((e.clientX - box.left) * canvas.width) / box.width, ((e.clientY - box.top) * canvas.height) / box.height);
+  return at && nearestCity(at[0], at[1], 2.5 / frame.zoom);
+}
+function showHint(e) {
+  const city = !playing && !dragFrom?.moved && cityUnder(e);
+  hint.hidden = !city;
+  if (!city) return;
+  const box = $('stage').getBoundingClientRect();
+  hint.textContent = `＋ ${city.zh ? `${city.zh} ${city.name}` : city.name}`;
+  hint.style.left = `${e.clientX - box.left}px`;
+  hint.style.top = `${e.clientY - box.top}px`;
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (recording) return;
+  if (playing) return stop(); // touching the picture stops the preview so it can be edited
+  canvas.setPointerCapture(e.pointerId);
+  const frame = stillFrame();
+  dragFrom = { x: e.clientX, y: e.clientY, at: lonLat(frame.center), zoom: frame.zoom, moved: false };
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragFrom) return showHint(e);
+  if (!dragFrom.moved && Math.hypot(e.clientX - dragFrom.x, e.clientY - dragFrom.y) < 6) return; // still a tap
+  dragFrom.moved = true;
+  hint.hidden = true;
+  canvas.classList.add('turning');
+  const k = 70 / (Math.min(canvas.clientWidth, canvas.clientHeight) * 0.42 * dragFrom.zoom);
+  manual = vec(dragFrom.at[0] - (e.clientX - dragFrom.x) * k, clamp(dragFrom.at[1] + (e.clientY - dragFrom.y) * k, -85, 85));
+  paint();
+});
+canvas.addEventListener('pointerup', (e) => {
+  const tap = dragFrom && !dragFrom.moved;
+  const city = tap && cityUnder(e);
+  dragFrom = null;
+  canvas.classList.remove('turning');
+  if (city) { // a tap on the globe adds the city there, without turning the view away
+    manual = stillFrame().center;
+    addStop(city);
+    say(`已加入 ${city.zh || city.name}`);
+  } else paint();
+});
+canvas.addEventListener('pointercancel', () => { dragFrom = null; canvas.classList.remove('turning'); paint(); });
+canvas.addEventListener('pointerleave', () => { hint.hidden = true; });
+
+// ---------------------------------------------------------------- go
+
+renderList();
+renderPicker();
+renderControls();
+paint();
+// Open with the animation rather than a still picture, unless the person prefers less motion.
+document.fonts.load("700 100px 'Archivo Variable'").then(() => {
+  paint();
+  if (timeline.legs.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) play();
+});
