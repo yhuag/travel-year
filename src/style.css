@@ -175,3 +175,9 @@ body.watching .in-app { display: none; }
 .order-tip { margin: 0; font-size: 12.5px; color: var(--sub); }
 
 .picker .tabs button { white-space: nowrap; }
+
+.sign { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.sign[hidden] { display: none; }
+.sign .unlocked { margin: 0; font-size: 13px; font-weight: 600; color: #1f7a4d; }
+.sign .unlocked::before { content: '✓ '; }
+.sign label { display: grid; gap: 4px; font-size: 13px; color: var(--sub); }

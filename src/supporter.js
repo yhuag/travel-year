@@ -7,7 +7,6 @@
 export const STORE_SETUP = {
   checkout: 'https://babelturing.gumroad.com/l/travel-year', // the Gumroad product page
   productId: 'XaccZ1N44qhEeuUTLHWc4g==',                       // shown in the product's License key block
-  price: 'Pay what you want, from US$2',
 };
 const MAX_USES = 20; // one purchase unlocks a handful of browsers, not the whole internet
 
@@ -30,13 +29,13 @@ export function setSignature(text) {
   write({ ...read(), sign: text.slice(0, 30) });
 }
 
-// Checks a purchase code. Resolves with '' when it is accepted, or a sentence saying why not.
+// Checks a purchase code. Resolves with '' when it is accepted, or the i18n key of the reason why not.
 // The check is Gumroad's licence lookup, which a browser may call without a secret.
 export async function unlock(raw) {
   const code = raw.trim();
-  if (!code) return 'Paste the license key from your receipt.';
+  if (!code) return 'pay.empty';
   if (LOCAL && code === 'PREVIEW') return accept(code);
-  if (!STORE_SETUP.checkout || !STORE_SETUP.productId) return 'Checkout is not open yet, so keys cannot be checked.';
+  if (!STORE_SETUP.checkout || !STORE_SETUP.productId) return 'pay.closed';
   let answer;
   try {
     const res = await fetch('https://api.gumroad.com/v2/licenses/verify', {
@@ -45,12 +44,12 @@ export async function unlock(raw) {
     });
     answer = await res.json(); // an unknown code comes back as 404 with success: false
   } catch {
-    return 'Could not reach the payment service. Check your connection and try again.';
+    return 'pay.offline';
   }
-  if (!answer.success) return 'That key was not found. Check that you pasted the whole license key from your receipt email.';
+  if (!answer.success) return 'pay.unknown';
   const bought = answer.purchase || {};
-  if (bought.refunded || bought.chargebacked || bought.disputed) return 'This purchase was refunded, so the key no longer works.';
-  if (answer.uses > MAX_USES) return 'This key has been used on too many devices. Reply to your receipt email for help.';
+  if (bought.refunded || bought.chargebacked || bought.disputed) return 'pay.refunded';
+  if (answer.uses > MAX_USES) return 'pay.overused';
   return accept(code);
 }
 function accept(code) {

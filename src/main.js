@@ -392,7 +392,6 @@ function renderSupporter() {
   if (on) $('sign').value = signature();
 }
 function openPay() {
-  $('payPrice').textContent = `${STORE_SETUP.price}. One-time payment, yours to use every year.`;
   $('payGo').hidden = !STORE_SETUP.checkout;
   $('paySoon').hidden = Boolean(STORE_SETUP.checkout);
   if (STORE_SETUP.checkout) $('payGo').href = STORE_SETUP.checkout;
@@ -405,15 +404,16 @@ $('payClose').addEventListener('click', () => { paySheet.hidden = true; });
 $('payForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('payUnlock').disabled = true;
-  $('payNote').textContent = 'Checking…';
+  $('payNote').textContent = t('payChecking');
   const problem = await unlock($('payCode').value);
   $('payUnlock').disabled = false;
-  if (problem) { $('payNote').textContent = problem; return; }
+  if (problem) { $('payNote').textContent = t(problem); return; }
   paySheet.hidden = true;
   $('payCode').value = '';
   renderSupporter();
   paint();
-  say('Thank you for your support! The site address is off your poster. You can add your own signature instead.');
+  say(t('payThanks'));
+  $('sign').focus();
 });
 $('sign').addEventListener('input', () => { setSignature($('sign').value); paint(); });
 renderSupporter();

@@ -69,8 +69,11 @@
             <button type="button" data-line="dash" data-t="dash">虛線</button>
           </div>
           <div class="support" id="supportRow" hidden>
-            <button id="support" type="button">Remove the site address · Become a supporter</button>
-            <label id="signField" hidden>Poster signature<input id="sign" type="text" maxlength="30" placeholder="Leave empty for none, or add @yourhandle" /></label>
+            <button id="support" type="button" data-t="supportOpen">Remove the site address · Become a supporter</button>
+            <div id="signField" class="sign" hidden>
+              <p class="unlocked" data-t="supporterOn">Supporter unlocked</p>
+              <label><span data-t="signLabel">Sign the bottom-right corner? (optional)</span><input id="sign" type="text" maxlength="30" data-t-placeholder="signPlaceholder" /></label>
+            </div>
           </div>
           <div class="actions">
             <button id="play" type="button" class="primary">播放動畫</button>
@@ -101,26 +104,26 @@
           <span data-t="inAppSheet">按了沒有反應？App 的內建瀏覽器會擋下載，請點右上角的「⋯」選「在瀏覽器中開啟」。</span>
           <a data-open-chrome data-t="openChrome" href="#" hidden>用 Chrome 開啟</a>
         </p>
-        <button id="saveSupport" type="button" class="quiet" hidden>Want the site address off your poster? Become a supporter</button>
+        <button id="saveSupport" type="button" class="quiet" data-t="saveSupport" hidden>Want the site address off your poster? Become a supporter</button>
         <button id="saveClose" type="button" data-t="close">關閉</button>
       </div>
     </div>
     <div class="save-sheet" id="paySheet" role="dialog" aria-modal="true" aria-labelledby="payTitle" hidden>
       <form class="save-card" id="payForm">
-        <h2 id="payTitle">Support Travel Year</h2>
-        <p class="pay-lead">Travel Year is free and stays free. If you enjoy it, buy me a coffee and you get:</p>
+        <h2 id="payTitle" data-t="payTitle">Support Travel Year</h2>
+        <p class="pay-lead" data-t="payLead">Travel Year is free and stays free. If you enjoy it, buy me a coffee and you get:</p>
         <ul class="pay-list">
-          <li>No site address on your poster and video</li>
-          <li>Or your own signature there, like @yourhandle</li>
-          <li>Supporter styles as they are added</li>
+          <li data-t="payItem1">No site address on your poster and video</li>
+          <li data-t="payItem2">Or your own signature there, like @yourhandle</li>
+          <li data-t="payItem3">Supporter styles as they are added</li>
         </ul>
-        <p class="save-tip" id="payPrice"></p>
-        <a id="payGo" class="button primary" href="#" target="_blank" rel="noopener" hidden>Continue to checkout</a>
-        <p class="save-tip" id="paySoon" hidden>Checkout is not open yet. Coming soon.</p>
-        <label class="pay-code">Already paid? Paste your license key<input id="payCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
-        <button id="payUnlock" type="submit">Unlock</button>
+        <p class="save-tip" id="payPrice" data-t="payPrice"></p>
+        <a id="payGo" class="button primary" href="#" target="_blank" rel="noopener" data-t="payGo" hidden>Continue to checkout</a>
+        <p class="save-tip" id="paySoon" data-t="paySoon" hidden>Checkout is not open yet. Coming soon.</p>
+        <label class="pay-code"><span data-t="payCode">Already paid? Paste your license key</span><input id="payCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
+        <button id="payUnlock" type="submit" data-t="payUnlock">Unlock</button>
         <p class="save-tip" id="payNote" role="status"></p>
-        <button id="payClose" type="button">Close</button>
+        <button id="payClose" type="button" data-t="close">Close</button>
       </form>
     </div>
   </body>
