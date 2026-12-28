@@ -155,7 +155,7 @@ const TEXT = {
   clubRowSub: ['邀請朋友換更多 · 已換 {a}/{cap}', 'Invite friends for more · {a}/{cap} earned'],
   clubOpenDay: ['今天不限次數', 'Open today'],
   supportRowTitle: ['成為支持者', 'Become a supporter'],
-  supportRowSub: ['拿掉海報上的網址，影片無限下載', 'No site address on your poster, unlimited video'],
+  supportRowSub: ['影片無限下載，每天送朋友 5 張影片券', 'Unlimited video, 5 passes a day for friends'],
   aboutHead: ['資料來源與隱私', 'Data sources and privacy'],
   switchTo: ['EN', '中文'],
   switchLabel: ['Switch to English', '切換成中文'],
