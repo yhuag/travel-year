@@ -155,3 +155,12 @@ body.watching .in-app { display: none; }
 .save-card .primary { background: var(--route); border-color: var(--route); color: #fff; }
 .save-card [hidden] { display: none; }
 .save-tip { margin: 0; font-size: 13px; line-height: 1.5; color: #5b6579; }
+
+/* ---- supporter edition */
+.support { display: grid; gap: 8px; }
+.support[hidden], .support [hidden] { display: none; }
+.support button { height: 42px; border-style: dashed; color: var(--sub); font-weight: 600; }
+.save-card .quiet { height: auto; padding: 4px 0; border: 0; background: none; color: #5b6579; font-size: 13px; font-weight: 500; text-decoration: underline; }
+.pay-lead { margin: 0; font-size: 14px; line-height: 1.6; }
+.pay-list { margin: 0; padding-left: 1.2em; font-size: 14px; line-height: 1.7; }
+.pay-code { display: grid; gap: 4px; font-size: 13px; color: #5b6579; }

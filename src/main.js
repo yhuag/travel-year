@@ -6,6 +6,7 @@ import { searchCities, parseItinerary, splitItinerary, countryZh, quickPicks, ne
 import { buildTimeline, frameAt, draw, globeAt } from './render.js';
 import { vec, lonLat, angle, clamp, EARTH_KM } from './geo.js';
 import { download, makeImage, recordVideo } from './export.js';
+import { STORE_SETUP, supporterOffered, isSupporter, signature, setSignature, unlock } from './supporter.js';
 
 const FORMATS = { tall: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
 const STORE = 'travel-year:v1';
@@ -100,7 +101,7 @@ function paint(t = timeline.still) {
   const [w, h] = FORMATS[state.format];
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const frame = playing ? frameAt(timeline, t) : stillFrame();
-  draw(ctx, w, h, timeline, frame, { ...state, mark: SITE, moving: Boolean(dragFrom?.moved) });
+  draw(ctx, w, h, timeline, frame, { ...state, mark: isSupporter() ? signature() : SITE, moving: Boolean(dragFrom?.moved) });
 }
 
 function tick(now) {
@@ -377,6 +378,43 @@ $('saveShare').addEventListener('click', async () => {
   }
 });
 $('saveClose').addEventListener('click', closeSheet);
+
+// ---- supporter edition
+const paySheet = $('paySheet');
+function renderSupporter() {
+  const on = isSupporter();
+  $('supportRow').hidden = !supporterOffered && !on;
+  $('support').hidden = on;
+  $('signField').hidden = !on;
+  $('saveSupport').hidden = on || !supporterOffered;
+  if (on) $('sign').value = signature();
+}
+function openPay() {
+  $('payPrice').textContent = `${STORE_SETUP.price}，一次付清，之後每一年都能用。`;
+  $('payGo').hidden = !STORE_SETUP.checkout;
+  $('paySoon').hidden = Boolean(STORE_SETUP.checkout);
+  if (STORE_SETUP.checkout) $('payGo').href = STORE_SETUP.checkout;
+  $('payNote').textContent = '';
+  paySheet.hidden = false;
+}
+$('support').addEventListener('click', openPay);
+$('saveSupport').addEventListener('click', () => { closeSheet(); openPay(); });
+$('payClose').addEventListener('click', () => { paySheet.hidden = true; });
+$('payForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('payUnlock').disabled = true;
+  $('payNote').textContent = '檢查中…';
+  const problem = await unlock($('payCode').value);
+  $('payUnlock').disabled = false;
+  if (problem) { $('payNote').textContent = problem; return; }
+  paySheet.hidden = true;
+  $('payCode').value = '';
+  renderSupporter();
+  paint();
+  say('謝謝你的支持！海報上的網址已經拿掉，你也可以換成自己的署名。');
+});
+$('sign').addEventListener('input', () => { setSignature($('sign').value); paint(); });
+renderSupporter();
 
 $('png').addEventListener('click', async () => {
   paint();
