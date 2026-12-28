@@ -104,6 +104,7 @@
                 <p class="unlocked" data-t="supporterOn">Supporter unlocked</p>
                 <label><span data-t="signLabel">Sign the bottom-right corner? (optional)</span><input id="sign" type="text" maxlength="30" data-t-placeholder="signPlaceholder" /></label>
                 <button id="giftMake" type="button" data-icon="ticket" hidden></button>
+                <p class="keep-key" data-t="keepKey"></p>
               </div>
             </div>
           </section>
@@ -164,6 +165,7 @@
         <p class="save-tip" id="paySoon" data-t="paySoon" hidden>Checkout is not open yet. Coming soon.</p>
         <label class="pay-code"><span data-t="payCode">Already paid? Paste your license key</span><input id="payCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
         <button id="payUnlock" type="submit" data-t="payUnlock">Unlock</button>
+        <p class="save-tip" data-t-html="payFind"></p>
         <p class="save-tip" id="payNote" role="status"></p>
         <button id="payClose" type="button" class="quiet" data-t="close">Close</button>
       </form>

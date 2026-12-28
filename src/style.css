@@ -272,3 +272,4 @@ button[data-icon] { display: inline-flex; align-items: center; justify-content: 
 .fireworks { position: fixed; inset: 0; z-index: 70; width: 100%; height: 100%; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .row:hover .row-ico[data-icon='spark']::before { animation: none; } }
 .actions button[data-icon] { padding-inline: 6px; gap: 5px; white-space: nowrap; }
+.keep-key { margin: 0; font-size: 12px; line-height: 1.5; color: var(--sub); }
