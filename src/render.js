@@ -138,12 +138,15 @@ export const THEMES = {
 
 // Route colours people can pick: each has a version for the light and the dark poster.
 export const ROUTES = {
-  blue: { day: '#1F4FD8', night: '#8FB2FF' },
-  red: { day: '#D23B2A', night: '#FF8E78' },
-  green: { day: '#0E7C6B', night: '#7FDCC6' },
-  purple: { day: '#6B3FD4', night: '#B9A0FF' },
-  gold: { day: '#B7791F', night: '#FFCF87' },
-  ink: { day: '#14213D', night: '#F6F1E7' },
+// Soft tones, drawn slightly see-through over a wider haze of the same colour.
+// (The keys are older than the hues: saved trips and shared links still use them.)
+  blue: { day: '#5B9BF0', night: '#A9CCFF' },   // misty blue
+  purple: { day: '#9B8AFB', night: '#C9BDFF' }, // lavender
+  red: { day: '#F27FA5', night: '#FFB3CC' },    // berry pink
+  peach: { day: '#FF9B7A', night: '#FFC2A8' },
+  gold: { day: '#E8B93C', night: '#FFE08A' },   // butter
+  green: { day: '#7DB88F', night: '#B5E3C0' },  // matcha
+  ink: { day: '#3A4560', night: '#F6F1E7' },
 };
 const themed = (theme, color) => {
   const base = THEMES[theme] || THEMES.day;
@@ -467,7 +470,7 @@ export function globeAt(W, H, fr, x, y) {
   return lonLat([c[0] * z + e[0] * px + n[0] * py, c[1] * z + e[1] * px + n[1] * py, c[2] * z + n[2] * py]);
 }
 
-export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', moving = false, mark = '', color = 'blue' } = {}) {
+export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', moving = false, mark = '', color = 'blue', line = 'solid' } = {}) {
   const T = themed(theme, color);
   const { u, cx, cy, shape } = layout(W, H);
   const R = layout(W, H).R * fr.zoom;
@@ -537,12 +540,13 @@ export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', m
     if (!p) return;
     const current = i === fr.leg;
     tracePath(L, p, 1);
-    ctx.setLineDash(L.ground ? [3 * u, 9 * u] : []);
-    if (theme === 'night' && !L.ground) {
-      ctx.strokeStyle = T.route; ctx.globalAlpha = 0.16; ctx.lineWidth = 12 * u; ctx.stroke();
+    if (!L.ground) { // the haze stays unbroken under a dashed line
+      ctx.strokeStyle = T.route; ctx.globalAlpha = theme === 'night' ? 0.2 : 0.16; ctx.lineWidth = 12 * u; ctx.stroke();
     }
-    ctx.strokeStyle = T.route; ctx.globalAlpha = current || fr.hud > 0 ? 1 : 0.7;
-    ctx.lineWidth = (L.ground ? 4 : 3.2) * u; ctx.stroke();
+    // overland legs are dots; flights are solid or dashed, as chosen
+    ctx.setLineDash(L.ground ? [0.1 * u, 10 * u] : line === 'dash' ? [13 * u, 11 * u] : []);
+    ctx.strokeStyle = T.route; ctx.globalAlpha = current || fr.hud > 0 ? 0.9 : 0.68;
+    ctx.lineWidth = (L.ground ? 5 : 3.6) * u; ctx.stroke();
     ctx.setLineDash([]); ctx.globalAlpha = 1;
 
     if (current && fr.p < 1) { // the traveller

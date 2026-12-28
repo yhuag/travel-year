@@ -30,6 +30,7 @@ function shareLink() {
   q.set('trip', state.stops.map((s) => `${s.lat.toFixed(3)},${s.lon.toFixed(3)}${s.mode === 'ground' ? 'g' : ''}`).join(';'));
   if (state.name) q.set('name', state.name);
   q.set('year', state.year); q.set('f', state.format); q.set('t', state.theme); q.set('c', state.color || 'blue');
+  if (state.line === 'dash') q.set('l', 'dash');
   return `${location.origin}${location.pathname}#${q}`;
 }
 function fromLink() {
@@ -51,6 +52,7 @@ function fromLink() {
     format: FORMATS[q.get('f')] ? q.get('f') : 'tall',
     theme: q.get('t') === 'night' ? 'night' : 'day',
     color: ROUTES[q.get('c')] ? q.get('c') : 'blue',
+    line: q.get('l') === 'dash' ? 'dash' : 'solid',
     stops,
   };
 }
@@ -275,15 +277,17 @@ $('name').addEventListener('input', (e) => { state.name = e.target.value; commit
 $('year').addEventListener('input', (e) => { state.year = e.target.value; commit({ keepView: true }); });
 
 document.querySelectorAll('[data-format]').forEach((b) => b.addEventListener('click', () => { state.format = b.dataset.format; commit({ keepView: true }); }));
-const COLOR_NAMES = { blue: '藍', red: '紅', green: '綠', purple: '紫', gold: '金', ink: '墨' };
+const COLOR_NAMES = { blue: '霧藍', purple: '薰衣草', red: '莓果粉', peach: '蜜桃', gold: '奶油黃', green: '抹茶', ink: '墨灰' };
 $('swatches').innerHTML = Object.keys(ROUTES).map((k) =>
   `<button type="button" data-color="${k}" aria-label="航線顏色：${COLOR_NAMES[k]}" title="${COLOR_NAMES[k]}"></button>`).join('');
 document.querySelectorAll('[data-color]').forEach((b) => b.addEventListener('click', () => { state.color = b.dataset.color; commit({ keepView: true }); }));
 document.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => { state.theme = b.dataset.theme; commit({ keepView: true }); }));
+document.querySelectorAll('[data-line]').forEach((b) => b.addEventListener('click', () => { state.line = b.dataset.line; commit({ keepView: true }); }));
 
 function renderControls() {
   document.querySelectorAll('[data-format]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.format === state.format)));
   document.querySelectorAll('.choice [data-theme]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === state.theme)));
+  document.querySelectorAll('[data-line]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.line === (state.line === 'dash' ? 'dash' : 'solid'))));
   document.querySelectorAll('[data-color]').forEach((b) => {
     b.style.background = ROUTES[b.dataset.color][state.theme === 'night' ? 'night' : 'day'];
     b.setAttribute('aria-pressed', String(b.dataset.color === (state.color || 'blue')));
