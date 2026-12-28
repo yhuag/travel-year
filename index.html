@@ -55,37 +55,61 @@
         </div>
 
         <footer class="output">
-          <div class="choice" role="group" data-t-label="formatLabel" aria-label="畫面比例">
-            <button type="button" data-format="tall" data-t="tall">直式 9:16</button>
-            <button type="button" data-format="square" data-t="square">方形 1:1</button>
-            <button type="button" data-format="wide" data-t="wide">橫式 16:9</button>
-          </div>
-          <div class="choice" role="group" data-t-label="themeLabel" aria-label="配色">
-            <button type="button" data-theme="day" data-t="day">白晝</button>
-            <button type="button" data-theme="night" data-t="night">夜航</button>
-          </div>
-          <div class="swatches" role="group" data-t-label="colorLabel" aria-label="航線顏色" id="swatches"></div>
-          <div class="choice" role="group" data-t-label="lineLabel" aria-label="航線線條">
-            <button type="button" data-line="solid" data-t="solid">實線</button>
-            <button type="button" data-line="dash" data-t="dash">虛線</button>
-          </div>
-          <div class="support" id="supportRow" hidden>
-            <button id="support" type="button" data-t="supportOpen">Remove the site address · Become a supporter</button>
-            <div id="signField" class="sign" hidden>
-              <p class="unlocked" data-t="supporterOn">Supporter unlocked</p>
-              <label><span data-t="signLabel">Sign the bottom-right corner? (optional)</span><input id="sign" type="text" maxlength="30" data-t-placeholder="signPlaceholder" /></label>
-              <button id="giftMake" type="button" hidden></button>
+          <section class="group" aria-labelledby="styleHead">
+            <h2 id="styleHead" data-t="sectionStyle">海報樣式</h2>
+            <div class="field"><span data-t="rowFormat">比例</span>
+              <div class="choice" role="group" data-t-label="formatLabel" aria-label="畫面比例">
+                <button type="button" data-format="tall" data-t="tall">直式</button>
+                <button type="button" data-format="square" data-t="square">方形</button>
+                <button type="button" data-format="wide" data-t="wide">橫式</button>
+              </div>
             </div>
-          </div>
-          <div class="actions">
-            <button id="play" type="button" class="primary">播放動畫</button>
-            <button id="png" type="button" data-t="png">下載圖片</button>
-            <button id="video" type="button">下載影片</button>
-            <button id="share" type="button" data-t="share">複製連結</button>
-          </div>
-          <button id="clubOpen" type="button" class="club-open" hidden></button>
-          <p id="status" class="status" role="status"></p>
-          <p class="credits" data-t-html="credits">行程只存在你的瀏覽器裡，不會上傳。城市資料來自 <a href="https://www.geonames.org/" rel="noopener">GeoNames</a>（CC BY 4.0），地圖來自 Natural Earth，中文地名來自 Wikidata。排行榜的里程是概略估算，僅供娛樂。</p>
+            <div class="field"><span data-t="rowTheme">底色</span>
+              <div class="choice" role="group" data-t-label="themeLabel" aria-label="配色">
+                <button type="button" data-theme="day" data-t="day">白晝</button>
+                <button type="button" data-theme="night" data-t="night">夜航</button>
+              </div>
+            </div>
+            <div class="field"><span data-t="rowColor">航線</span>
+              <div class="swatches" role="group" data-t-label="colorLabel" aria-label="航線顏色" id="swatches"></div>
+            </div>
+            <div class="field"><span data-t="rowLine">線條</span>
+              <div class="choice" role="group" data-t-label="lineLabel" aria-label="航線線條">
+                <button type="button" data-line="solid" data-t="solid">實線</button>
+                <button type="button" data-line="dash" data-t="dash">虛線</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="group" aria-labelledby="saveHead">
+            <h2 id="saveHead" data-t="sectionSave">看成果、存下來</h2>
+            <div class="actions">
+              <button id="play" type="button" class="primary">播放動畫</button>
+              <button id="png" type="button" data-t="png">下載圖片</button>
+              <button id="video" type="button">下載影片</button>
+              <button id="share" type="button" data-t="share">複製連結</button>
+            </div>
+            <div class="extras">
+              <button id="clubOpen" type="button" class="row" hidden>
+                <span class="row-main"><b data-t="clubRowTitle">影片下載</b><small id="clubRowSub"></small></span>
+                <span class="row-side" id="clubRowSide"></span>
+              </button>
+              <button id="support" type="button" class="row" hidden>
+                <span class="row-main"><b data-t="supportRowTitle">成為支持者</b><small data-t="supportRowSub">拿掉海報上的網址，影片無限下載</small></span>
+                <span class="row-side" aria-hidden="true">›</span>
+              </button>
+              <div id="signField" class="sign" hidden>
+                <p class="unlocked" data-t="supporterOn">Supporter unlocked</p>
+                <label><span data-t="signLabel">Sign the bottom-right corner? (optional)</span><input id="sign" type="text" maxlength="30" data-t-placeholder="signPlaceholder" /></label>
+                <button id="giftMake" type="button" hidden></button>
+              </div>
+            </div>
+          </section>
+
+          <details class="about">
+            <summary data-t="aboutHead">資料來源與隱私</summary>
+            <p class="credits" data-t-html="credits"></p>
+          </details>
         </footer>
       </aside>
 
@@ -96,6 +120,7 @@
       </section>
     </main>
     <script type="module" src="/src/main.js"></script>
+    <p id="status" class="toast" role="status"></p>
     <div class="save-sheet" id="saveSheet" role="dialog" aria-modal="true" aria-labelledby="saveTitle" hidden>
       <div class="save-card">
         <h2 id="saveTitle">圖片做好了</h2>
@@ -108,19 +133,18 @@
           <a data-open-chrome data-t="openChrome" href="#" hidden>用 Chrome 開啟</a>
         </p>
         <button id="saveSupport" type="button" class="quiet" data-t="saveSupport" hidden>Want the site address off your poster? Become a supporter</button>
-        <button id="saveClose" type="button" data-t="close">關閉</button>
+        <button id="saveClose" type="button" class="quiet" data-t="close">關閉</button>
       </div>
     </div>
     <div class="save-sheet" id="clubSheet" role="dialog" aria-modal="true" aria-labelledby="clubTitle" hidden>
       <div class="save-card">
         <h2 id="clubTitle"></h2>
         <p class="pay-lead" data-t="clubHow"></p>
-        <input id="clubLink" class="club-link" type="text" readonly />
+        <div class="earned"><span class="dots" id="clubDots" aria-hidden="true"></span><span id="clubCount"></span></div>
         <button id="clubCopy" type="button" class="primary" data-t="clubCopy"></button>
-        <p class="save-tip" id="clubCount"></p>
         <p class="save-tip" data-t="clubDay"></p>
-        <button id="clubSupport" type="button" class="quiet" data-t="clubSupport"></button>
-        <button id="clubClose" type="button" data-t="close"></button>
+        <button id="clubSupport" type="button" data-t="clubSupport"></button>
+        <button id="clubClose" type="button" class="quiet" data-t="close"></button>
       </div>
     </div>
     <div class="save-sheet" id="paySheet" role="dialog" aria-modal="true" aria-labelledby="payTitle" hidden>
@@ -139,7 +163,7 @@
         <label class="pay-code"><span data-t="payCode">Already paid? Paste your license key</span><input id="payCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
         <button id="payUnlock" type="submit" data-t="payUnlock">Unlock</button>
         <p class="save-tip" id="payNote" role="status"></p>
-        <button id="payClose" type="button" data-t="close">Close</button>
+        <button id="payClose" type="button" class="quiet" data-t="close">Close</button>
       </form>
     </div>
   </body>

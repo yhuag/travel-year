@@ -24,7 +24,7 @@ const placeNote = (s) => (lang === 'zh' ? [s.zh, countryZh(s.cc)].filter(Boolean
 
 function sample() {
   const pick = (n) => ({ ...searchCities(n, 1)[0], mode: 'air' });
-  const stops = ['Taipei', 'Tokyo', 'Paris', 'New York', 'Taipei'].map(pick); // short enough to clear and replace at a glance
+  const stops = (lang === 'zh' ? ['Taipei', 'Tokyo'] : ['New York', 'London']).map(pick); // one flight to show how it works; the rest is the visitor's
   return { name: '', year: String(new Date().getFullYear()), format: 'tall', theme: 'day', stops };
 }
 // A trip can travel in a link: "#trip=25.048,121.532;35.690,139.692g&year=2026".
@@ -305,7 +305,8 @@ function renderControls() {
   }
   $('stagePlay').hidden = !hasRoute || recording;
   const left = recording || videoOpen() ? '' : club.free ? t('videoFree') : t('videoLeft', { n: club.credits });
-  const note = document.createElement('small');
+  const note = document.createElement('span');
+  note.className = 'badge';
   note.textContent = left;
   $('video').replaceChildren(recording ? t('cancelVideo') : t('video'), ...(left ? [note] : []));
   $('video').disabled = !hasRoute || (playing && !recording);
@@ -317,16 +318,22 @@ function renderControls() {
 // ---------------------------------------------------------------- play and export
 
 const fileName = (ext) => `travel-year-${state.year || 'trip'}.${ext}`;
-const say = (text) => { $('status').textContent = text; };
+// A short message that floats over the page and leaves by itself.
+let toastTimer = 0;
+const say = (text, ms = 6000) => {
+  const el = $('status');
+  el.textContent = text;
+  el.classList.toggle('show', Boolean(text));
+  clearTimeout(toastTimer);
+  if (text) toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+};
 
 // On a phone the picture takes the whole screen while you watch a preview you asked for.
 const watch = () => { if (playing) return stop(); document.body.classList.add('watching'); play(); };
 $('play').addEventListener('click', watch);
 $('stagePlay').addEventListener('click', watch);
 $('share').addEventListener('click', async () => {
-  const link = shareLink();
-  try { await navigator.clipboard.writeText(link); say(t('copied')); }
-  catch { prompt(t('copyPrompt'), link); }
+  copy(shareLink(), t('copied'));
 });
 // ---- handing over the file
 // A computer just downloads. A phone gets a sheet with the finished file and a save button,
@@ -390,8 +397,7 @@ $('saveClose').addEventListener('click', closeSheet);
 const paySheet = $('paySheet');
 function renderSupporter() {
   const on = isSupporter();
-  $('supportRow').hidden = !supporterOffered && !on;
-  $('support').hidden = on;
+  $('support').hidden = on || !supporterOffered;
   $('signField').hidden = !on;
   $('saveSupport').hidden = on || !supporterOffered;
   if (on) $('sign').value = signature();
@@ -429,15 +435,23 @@ const clubSheet = $('clubSheet');
 const MOON_KM = 384400, SUN_KM = 149600000, ROUND_KM = 40075;
 function openClub() {
   $('clubTitle').textContent = t(club && !club.free && !club.credits && !videoOpen() ? 'clubOut' : 'clubTitle');
-  $('clubLink').value = shareLink();
-  $('clubCount').textContent = club ? t('clubCount', { a: club.invited, cap: club.inviteCap, n: club.credits }) : '';
+  const cap = club ? club.inviteCap : 5, got = club ? club.invited : 0;
+  $('clubDots').replaceChildren(...Array.from({ length: cap }, (_, i) => {
+    const dot = document.createElement('i');
+    if (i < got) dot.className = 'on';
+    return dot;
+  }));
+  $('clubCount').textContent = t('clubCount', { a: got, cap });
   $('clubSupport').hidden = isSupporter() || !supporterOffered;
   clubSheet.hidden = false;
 }
 function renderClub() {
   const supporter = isSupporter();
   $('clubOpen').hidden = !club || supporter;
-  if (club) $('clubOpen').textContent = t('clubOpen', { a: club.invited, cap: club.inviteCap });
+  if (club) {
+    $('clubRowSub').textContent = t('clubRowSub', { a: club.invited, cap: club.inviteCap });
+    $('clubRowSide').textContent = videoOpen() ? t('clubOpenDay') : club.free ? t('videoFree') : t('videoLeft', { n: club.credits });
+  }
   $('giftMake').hidden = !club || !club.supporter;
   if (club) {
     $('giftMake').textContent = club.giftsLeft ? t('giftMake', { n: club.giftsLeft }) : t('giftNone');
@@ -457,7 +471,7 @@ function renderClub() {
 }
 async function copy(text, done) {
   try { await navigator.clipboard.writeText(text); say(done); }
-  catch { prompt(t('copyPrompt'), text); }
+  catch { try { prompt(t('copyPrompt'), text); } catch { say(text, 20000); } } // last resort: show it
 }
 $('clubOpen').addEventListener('click', openClub);
 $('clubClose').addEventListener('click', () => { clubSheet.hidden = true; });
@@ -503,7 +517,7 @@ $('video').addEventListener('click', async () => {
     return say(t('noVideo'));
   }
   recording = true;
-  say(t('recordingNote', { n: Math.ceil(timeline.total) }));
+  say(t('recordingNote', { n: Math.ceil(timeline.total) }), timeline.total * 1000);
   let finished = false;
   onStop = async () => {
     recording = false;
