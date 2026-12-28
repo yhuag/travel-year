@@ -5,8 +5,8 @@
 // Until `checkout` is set, visitors never see any of this; it only shows on localhost
 // (where the code PREVIEW unlocks it) or with ?supporter=preview in the address.
 export const STORE_SETUP = {
-  checkout: '',   // the product page, e.g. https://yourname.gumroad.com/l/travel-year
-  productId: '',  // the product's ID, shown next to "Generate a unique license key" on its Content page
+  checkout: 'https://babelturing.gumroad.com/l/travel-year', // the Gumroad product page
+  productId: 'XaccZ1N44qhEeuUTLHWc4g==',                       // shown in the product's License key block
   price: 'Pay what you want, from US$2',
 };
 const MAX_USES = 20; // one purchase unlocks a handful of browsers, not the whole internet
