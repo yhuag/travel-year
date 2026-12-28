@@ -11,3 +11,4 @@ PRODUCT_ID = "XaccZ1N44qhEeuUTLHWc4g=="   # the Gumroad product whose license ke
 [[d1_databases]]
 binding = "DB"
 database_name = "travel-year"
+database_id = "686592ba-ec23-4199-a77b-bac6da6107b6"

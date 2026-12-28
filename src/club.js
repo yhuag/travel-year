@@ -5,7 +5,7 @@
 // stopped from downloading a video because a server is having a bad day.
 
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
-const API = LOCAL ? 'http://localhost:8787' : ''; // the deployed service's address goes here
+const API = LOCAL ? 'http://localhost:8787' : 'https://travel-year-api.travelyear.workers.dev';
 export const clubOn = Boolean(API);
 
 const ID_KEY = 'travel-year:device';
