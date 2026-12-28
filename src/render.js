@@ -470,7 +470,7 @@ export function globeAt(W, H, fr, x, y) {
   return lonLat([c[0] * z + e[0] * px + n[0] * py, c[1] * z + e[1] * px + n[1] * py, c[2] * z + n[2] * py]);
 }
 
-export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', moving = false, mark = '', color = 'blue', line = 'solid' } = {}) {
+export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', moving = false, mark = '', color = 'blue', line = 'solid', lang = 'zh' } = {}) {
   const T = themed(theme, color);
   const { u, cx, cy, shape } = layout(W, H);
   const R = layout(W, H).R * fr.zoom;
@@ -752,10 +752,10 @@ export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', m
     rivals.forEach((r, i) => {
       const d = i - pos, g = d + 0.5 * Math.tanh(d * 6); // leaves a row free for you in the middle
       const a = clamp((Math.abs(g) - 0.45) / 0.4) * clamp((reach - Math.abs(g)) / 0.7);
-      row(cy - g * rowH, r.name, fmt(r.km), d > 0 ? T.ink : T.sub, 500, 27 * u, a * (d > 0 ? 0.9 : 0.7));
+      row(cy - g * rowH, r.name[lang], fmt(r.km), d > 0 ? T.ink : T.sub, 500, 27 * u, a * (d > 0 ? 0.9 : 0.7));
     });
     const rank = rivals.length - below; // 1 = further than everyone
-    row(cy, `第 ${rank} 名　你`, fmt(km), accent, 700, 30 * u, 1);
+    row(cy, lang === 'zh' ? `第 ${rank} 名　你` : `#${rank}  You`, fmt(km), accent, 700, 30 * u, 1);
     ctx.globalAlpha = 1; ctx.fillStyle = accent; // a tick marking your row
     ctx.fillRect(x1 + 12 * u, cy - 13 * u, 4 * u, 26 * u);
 
@@ -763,8 +763,11 @@ export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', m
       const e = clamp((fr.out - 1.0) / 0.4), rise = 1 - (1 - e) ** 3;
       const next = rivals[below + 1];
       const gap = next ? next.km - km : 0;
-      const head = next ? `離${next.name}還差 ${gap < 100 ? Math.round(gap * 10) / 10 : nf.format(Math.round(gap))} 公里` : '排行榜上已經沒有對手了';
-      const tail = next ? next.quip : '連北極燕鷗的一生都輸給你';
+      const short = gap < 100 ? Math.round(gap * 10) / 10 : nf.format(Math.round(gap));
+      const zh = lang === 'zh';
+      const head = !next ? (zh ? '排行榜上已經沒有對手了' : 'No one left to beat')
+        : zh ? `離${next.name.zh}還差 ${short} 公里` : `${short} km behind ${next.name.en}`;
+      const tail = next ? next.quip[lang] : zh ? '連北極燕鷗的一生都輸給你' : "Even an Arctic tern's lifetime falls short";
       const square = shape === 'square'; // no room above the stamps there, so it sits under the year
       const room = wide ? 470 * u : square ? 430 * u : W - 2 * m;
       const y = (square ? m + 192 * u : bottom - (wide ? 476 : 300) * u) + (1 - rise) * 18 * u;

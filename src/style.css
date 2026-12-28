@@ -21,6 +21,9 @@ button { cursor: pointer; }
 
 /* ------------------------------------------------ panel */
 .panel { display: flex; flex-direction: column; gap: 16px; padding: 28px 24px 20px; border-right: 1px solid var(--line); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.brand { position: relative; }
+.brand .lang { position: absolute; top: 0; right: 0; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; background: #fff; color: var(--sub); font-size: 13px; font-weight: 600; }
+.brand .lang:hover { border-color: var(--ink); color: var(--ink); }
 .brand h1 { margin: 0; font-size: 30px; font-weight: 700; font-stretch: 125%; letter-spacing: -0.01em; line-height: 1.1; }
 .brand p { margin: 8px 0 0; color: var(--sub); }
 .brand .mark { margin: 0 0 4px; font-size: 13px; font-weight: 700; font-stretch: 125%; letter-spacing: 0.02em; color: var(--route); }
@@ -170,3 +173,5 @@ body.watching .in-app { display: none; }
 .pay-code { display: grid; gap: 4px; font-size: 13px; color: #5b6579; }
 
 .order-tip { margin: 0; font-size: 12.5px; color: var(--sub); }
+
+.picker .tabs button { white-space: nowrap; }

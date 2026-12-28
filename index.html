@@ -18,54 +18,55 @@
   </head>
   <body>
     <p class="in-app" data-in-app hidden>
-      <span>這是 App 的內建瀏覽器，存不了圖片和影片。請點右上角「⋯」選「在瀏覽器中開啟」。</span>
-      <a data-open-chrome href="#" hidden>用 Chrome 開啟</a>
+      <span data-t="inApp">這是 App 的內建瀏覽器，存不了圖片和影片。請點右上角「⋯」選「在瀏覽器中開啟」。</span>
+      <a data-open-chrome data-t="openChrome" href="#" hidden>用 Chrome 開啟</a>
     </p>
     <main class="app">
       <aside class="panel">
         <header class="brand">
+          <button id="lang" type="button" class="lang" data-t="switchTo" data-t-label="switchLabel">EN</button>
           <p class="mark">Travel Year</p>
-          <h1>我的年度飛行旅程</h1>
-          <p>照順序加入今年去過的城市就好，不用填日期。可以點城市、點地球，或貼上整串行程。</p>
+          <h1 data-t="heading">我的年度飛行旅程</h1>
+          <p data-t="intro">照順序加入今年去過的城市就好，不用填日期。可以點城市、點地球，或貼上整串行程。</p>
         </header>
 
         <div class="who">
-          <label>名字<input id="name" type="text" placeholder="顯示在圖上的名字" maxlength="28" /></label>
-          <label>年份<input id="year" type="text" inputmode="numeric" maxlength="4" /></label>
+          <label><span data-t="name">名字</span><input id="name" type="text" data-t-placeholder="namePlaceholder" placeholder="顯示在圖上的名字" maxlength="28" /></label>
+          <label><span data-t="year">年份</span><input id="year" type="text" inputmode="numeric" maxlength="4" /></label>
         </div>
 
         <div class="search">
           <input id="search" type="text" role="combobox" aria-expanded="false" aria-controls="results"
-                 aria-label="加入城市" placeholder="加入城市，或貼上整串：台北、東京、TPE-NRT" autocomplete="off" />
+                 data-t-label="searchLabel" aria-label="加入城市" data-t-placeholder="searchPlaceholder" placeholder="加入城市，或貼上整串：台北、東京、TPE-NRT" autocomplete="off" />
           <ul id="results" role="listbox" hidden></ul>
         </div>
 
-        <div id="picker" class="picker" aria-label="點一下加入城市"></div>
+        <div id="picker" class="picker" data-t-label="pickerLabel" aria-label="點一下加入城市"></div>
 
-        <p class="order-tip">照去的順序排就好，不用填日期。按住一列可以拖曳調整。</p>
+        <p class="order-tip" data-t="orderTip">照去的順序排就好，不用填日期。按住一列可以拖曳調整。</p>
 
-        <ol id="stops" class="stops" aria-label="行程順序"></ol>
-        <p id="empty" class="empty" hidden>還沒有行程。先加入出發的城市，再照順序加入每一站，不用填日期。</p>
+        <ol id="stops" class="stops" data-t-label="stopsLabel" aria-label="行程順序"></ol>
+        <p id="empty" class="empty" data-t="empty" hidden>還沒有行程。先加入出發的城市，再照順序加入每一站，不用填日期。</p>
 
         <div class="list-actions">
-          <button id="home" type="button">回到出發地</button>
-          <button id="clear" type="button">清空行程</button>
+          <button id="home" type="button" data-t="home">回到出發地</button>
+          <button id="clear" type="button" data-t="clear">清空行程</button>
         </div>
 
         <footer class="output">
-          <div class="choice" role="group" aria-label="畫面比例">
-            <button type="button" data-format="tall">直式 9:16</button>
-            <button type="button" data-format="square">方形 1:1</button>
-            <button type="button" data-format="wide">橫式 16:9</button>
+          <div class="choice" role="group" data-t-label="formatLabel" aria-label="畫面比例">
+            <button type="button" data-format="tall" data-t="tall">直式 9:16</button>
+            <button type="button" data-format="square" data-t="square">方形 1:1</button>
+            <button type="button" data-format="wide" data-t="wide">橫式 16:9</button>
           </div>
-          <div class="choice" role="group" aria-label="配色">
-            <button type="button" data-theme="day">白晝</button>
-            <button type="button" data-theme="night">夜航</button>
+          <div class="choice" role="group" data-t-label="themeLabel" aria-label="配色">
+            <button type="button" data-theme="day" data-t="day">白晝</button>
+            <button type="button" data-theme="night" data-t="night">夜航</button>
           </div>
-          <div class="swatches" role="group" aria-label="航線顏色" id="swatches"></div>
-          <div class="choice" role="group" aria-label="航線線條">
-            <button type="button" data-line="solid">實線</button>
-            <button type="button" data-line="dash">虛線</button>
+          <div class="swatches" role="group" data-t-label="colorLabel" aria-label="航線顏色" id="swatches"></div>
+          <div class="choice" role="group" data-t-label="lineLabel" aria-label="航線線條">
+            <button type="button" data-line="solid" data-t="solid">實線</button>
+            <button type="button" data-line="dash" data-t="dash">虛線</button>
           </div>
           <div class="support" id="supportRow" hidden>
             <button id="support" type="button">Remove the site address · Become a supporter</button>
@@ -73,17 +74,17 @@
           </div>
           <div class="actions">
             <button id="play" type="button" class="primary">播放動畫</button>
-            <button id="png" type="button">下載圖片</button>
+            <button id="png" type="button" data-t="png">下載圖片</button>
             <button id="video" type="button">下載影片</button>
-            <button id="share" type="button">複製連結</button>
+            <button id="share" type="button" data-t="share">複製連結</button>
           </div>
           <p id="status" class="status" role="status"></p>
-          <p class="credits">行程只存在你的瀏覽器裡，不會上傳。城市資料來自 <a href="https://www.geonames.org/" rel="noopener">GeoNames</a>（CC BY 4.0），地圖來自 Natural Earth，中文地名來自 Wikidata。排行榜的里程是概略估算，僅供娛樂。</p>
+          <p class="credits" data-t-html="credits">行程只存在你的瀏覽器裡，不會上傳。城市資料來自 <a href="https://www.geonames.org/" rel="noopener">GeoNames</a>（CC BY 4.0），地圖來自 Natural Earth，中文地名來自 Wikidata。排行榜的里程是概略估算，僅供娛樂。</p>
         </footer>
       </aside>
 
       <section class="stage" id="stage">
-        <canvas id="canvas" aria-label="年度航線圖預覽。靜止時可拖曳轉動地球，點一下地球加入該處的城市。"></canvas>
+        <canvas id="canvas" data-t-label="canvasLabel" aria-label="年度航線圖預覽。靜止時可拖曳轉動地球，點一下地球加入該處的城市。"></canvas>
         <button id="stagePlay" type="button" class="stage-play">播放動畫</button>
         <div id="hint" class="hint" hidden></div>
       </section>
@@ -93,15 +94,15 @@
       <div class="save-card">
         <h2 id="saveTitle">圖片做好了</h2>
         <div class="save-preview" id="savePreview"></div>
-        <button id="saveShare" type="button" class="primary">儲存或分享</button>
-        <a id="saveFile" class="button" href="#">下載檔案</a>
+        <button id="saveShare" type="button" class="primary" data-t="saveShare">儲存或分享</button>
+        <a id="saveFile" class="button" href="#" data-t="saveFile">下載檔案</a>
         <p class="save-tip" id="saveTip"></p>
         <p class="save-tip" data-in-app hidden>
-          按了沒有反應？App 的內建瀏覽器會擋下載，請點右上角的「⋯」選「在瀏覽器中開啟」。
-          <a data-open-chrome href="#" hidden>用 Chrome 開啟</a>
+          <span data-t="inAppSheet">按了沒有反應？App 的內建瀏覽器會擋下載，請點右上角的「⋯」選「在瀏覽器中開啟」。</span>
+          <a data-open-chrome data-t="openChrome" href="#" hidden>用 Chrome 開啟</a>
         </p>
         <button id="saveSupport" type="button" class="quiet" hidden>Want the site address off your poster? Become a supporter</button>
-        <button id="saveClose" type="button">關閉</button>
+        <button id="saveClose" type="button" data-t="close">關閉</button>
       </div>
     </div>
     <div class="save-sheet" id="paySheet" role="dialog" aria-modal="true" aria-labelledby="payTitle" hidden>

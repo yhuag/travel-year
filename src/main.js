@@ -2,10 +2,11 @@ import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
 import Sortable from 'sortablejs';
 import { ROUTES } from './render.js';
-import { searchCities, parseItinerary, splitItinerary, countryZh, quickPicks, nearestCity, cityAt } from './cities.js';
+import { searchCities, parseItinerary, splitItinerary, countryZh, countryEn, quickPicks, nearestCity, cityAt } from './cities.js';
 import { buildTimeline, frameAt, draw, globeAt } from './render.js';
 import { vec, lonLat, angle, clamp, EARTH_KM } from './geo.js';
 import { download, makeImage, recordVideo } from './export.js';
+import { lang, setLang, t, listJoin, cityName, translatePage } from './i18n.js';
 import { STORE_SETUP, supporterOffered, isSupporter, signature, setSignature, unlock } from './supporter.js';
 
 const FORMATS = { tall: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
@@ -13,6 +14,9 @@ const STORE = 'travel-year:v1';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const nf = new Intl.NumberFormat('en-US');
+translatePage();
+$('lang').addEventListener('click', () => { localStorage.setItem(STORE, JSON.stringify(state)); setLang(lang === 'zh' ? 'en' : 'zh'); });
+const placeNote = (s) => (lang === 'zh' ? [s.zh, countryZh(s.cc)].filter(Boolean).join('・') : countryEn(s.cc));
 
 // ---------------------------------------------------------------- state
 // A trip is just an ordered list of stops. `mode` describes how you arrived at that stop.
@@ -100,7 +104,7 @@ function paint(t = timeline.still) {
   const [w, h] = FORMATS[state.format];
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const frame = playing ? frameAt(timeline, t) : stillFrame();
-  draw(ctx, w, h, timeline, frame, { ...state, mark: isSupporter() ? signature() : SITE, moving: Boolean(dragFrom?.moved) });
+  draw(ctx, w, h, timeline, frame, { ...state, lang, mark: isSupporter() ? signature() : SITE, moving: Boolean(dragFrom?.moved) });
 }
 
 function tick(now) {
@@ -134,13 +138,13 @@ function renderList() {
   list.innerHTML = state.stops.map((s, i) => {
     const km = i ? Math.round(angle(pts[i - 1], pts[i]) * EARTH_KM) : 0;
     const leg = i
-      ? `<button type="button" class="leg" data-mode="${s.mode}" title="切換飛行或陸路">${s.mode === 'ground' ? '陸路' : '飛行'} ${nf.format(km)} km</button>`
-      : '<span class="start">出發</span>';
+      ? `<button type="button" class="leg" data-mode="${s.mode}" title="${t('legTitle')}">${t(s.mode === 'ground' ? 'ground' : 'air')} ${nf.format(km)} km</button>`
+      : `<span class="start">${t('start')}</span>`;
     return `<li class="stop">
-      <span class="grip" title="拖曳調整順序"></span>
-      <span class="city">${esc(s.name)}<small>${esc([s.zh, countryZh(s.cc)].filter(Boolean).join('・'))}</small></span>
+      <span class="grip" title="${t('gripTitle')}"></span>
+      <span class="city">${esc(s.name)}<small>${esc(placeNote(s))}</small></span>
       ${leg}
-      <button type="button" class="remove" aria-label="移除 ${esc(s.name)}">×</button>
+      <button type="button" class="remove" aria-label="${esc(t('remove', { name: s.name }))}">×</button>
     </li>`;
   }).join('');
   $('empty').hidden = state.stops.length > 0;
@@ -185,16 +189,16 @@ let region = quickPicks[0].region;
 function renderPicker() {
   const mine = []; // cities already in the trip, for quick returns home
   for (const s of state.stops) if (!mine.some((c) => c.name === s.name && c.cc === s.cc)) mine.push(s);
-  const groups = [...(mine.length ? [{ region: '我的', cities: mine.slice(0, 12) }] : []), ...quickPicks];
+  const groups = [...(mine.length ? [{ region: 'mine', cities: mine.slice(0, 12) }] : []), ...quickPicks];
   const open = groups.find((g) => g.region === region) || groups[0];
   picker.innerHTML = `<div class="tabs" role="tablist">${groups.map((g) =>
-    `<button type="button" role="tab" data-region="${g.region}" aria-selected="${g === open}">${g.region}</button>`).join('')}</div>
+    `<button type="button" role="tab" data-region="${g.region}" aria-selected="${g === open}">${g.region === 'mine' ? t('mine') : t(`region.${g.region}`)}</button>`).join('')}</div>
     <div class="chips">${open.cities.map((c, i) =>
-    `<button type="button" data-city="${i}" title="${esc(c.name)}">${esc(c.zh || c.name)}</button>`).join('')}</div>`;
+    `<button type="button" data-city="${i}" title="${esc(c.name)}">${esc(cityName(c))}</button>`).join('')}</div>`;
   picker.onclick = (e) => {
     const tab = e.target.closest('[data-region]'), chip = e.target.closest('[data-city]');
     if (tab) { region = tab.dataset.region; renderPicker(); }
-    else if (chip) { const c = open.cities[+chip.dataset.city]; addStop(c); say(`已加入 ${c.zh || c.name}`); }
+    else if (chip) { const c = open.cities[+chip.dataset.city]; addStop(c); say(t('added', { name: cityName(c) })); }
   };
 }
 
@@ -212,24 +216,24 @@ function renderResults() {
   search.setAttribute('aria-expanded', String(open));
   if (!open) return;
   if (bulk) {
-    const route = bulk.cities.map((c) => esc(c.zh || c.name)).join(' → ');
-    const missing = bulk.missing.length ? `<li class="none">找不到：${esc(bulk.missing.join('、'))}。這幾個會略過，可以之後再個別加入。</li>` : '';
+    const route = bulk.cities.map((c) => esc(cityName(c))).join(' → ');
+    const missing = bulk.missing.length ? `<li class="none">${esc(t('bulkMissing', { list: listJoin(bulk.missing) }))}</li>` : '';
     results.innerHTML = bulk.cities.length
-      ? `<li role="option" class="bulk" data-bulk aria-selected="true"><span><b>一次加入 ${bulk.cities.length} 站</b><small>${route}</small></span></li>${missing}`
-      : '<li class="none">這串文字裡找不到認得的城市。試試用頓號或逗號分開，例如「台北、東京、巴黎」。</li>';
+      ? `<li role="option" class="bulk" data-bulk aria-selected="true"><span><b>${t('bulkAdd', { n: bulk.cities.length })}</b><small>${route}</small></span></li>${missing}`
+      : `<li class="none">${t('bulkNone')}</li>`;
     return;
   }
   results.innerHTML = found.length
     ? found.map((c, i) => `<li role="option" data-i="${i}" aria-selected="${i === active}">
-        <span>${esc(c.name)}${c.zh ? ` <small>${esc(c.zh)}</small>` : ''}</span><small>${esc(countryZh(c.cc))}</small></li>`).join('')
-    : '<li class="none">找不到這個城市。試試英文名稱，或附近的大城市。</li>';
+        <span>${esc(c.name)}${lang === 'zh' && c.zh ? ` <small>${esc(c.zh)}</small>` : ''}</span><small>${esc(lang === 'zh' ? countryZh(c.cc) : countryEn(c.cc))}</small></li>`).join('')
+    : `<li class="none">${t('notFound')}</li>`;
 }
 function choose(i) {
   if (bulk) {
     if (!bulk.cities.length) return;
     const { cities, missing } = bulk;
     addStop(...cities);
-    say(missing.length ? `已加入 ${cities.length} 站，略過：${missing.join('、')}` : `已加入 ${cities.length} 站`);
+    say(missing.length ? t('addedSkipped', { n: cities.length, list: listJoin(missing) }) : t('addedMany', { n: cities.length }));
   } else if (found[i]) addStop(found[i]);
   else return;
   search.value = '';
@@ -277,9 +281,8 @@ $('name').addEventListener('input', (e) => { state.name = e.target.value; commit
 $('year').addEventListener('input', (e) => { state.year = e.target.value; commit({ keepView: true }); });
 
 document.querySelectorAll('[data-format]').forEach((b) => b.addEventListener('click', () => { state.format = b.dataset.format; commit({ keepView: true }); }));
-const COLOR_NAMES = { blue: '霧藍', purple: '薰衣草', red: '莓果粉', peach: '蜜桃', gold: '奶油黃', green: '抹茶', ink: '墨灰' };
 $('swatches').innerHTML = Object.keys(ROUTES).map((k) =>
-  `<button type="button" data-color="${k}" aria-label="航線顏色：${COLOR_NAMES[k]}" title="${COLOR_NAMES[k]}"></button>`).join('');
+  `<button type="button" data-color="${k}" aria-label="${t('colorNamed', { name: t(`color.${k}`) })}" title="${t(`color.${k}`)}"></button>`).join('');
 document.querySelectorAll('[data-color]').forEach((b) => b.addEventListener('click', () => { state.color = b.dataset.color; commit({ keepView: true }); }));
 document.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => { state.theme = b.dataset.theme; commit({ keepView: true }); }));
 document.querySelectorAll('[data-line]').forEach((b) => b.addEventListener('click', () => { state.line = b.dataset.line; commit({ keepView: true }); }));
@@ -295,11 +298,11 @@ function renderControls() {
   $('stage').dataset.theme = state.theme;
   const hasRoute = timeline.legs.length > 0;
   for (const id of ['play', 'stagePlay']) { // the same control in the panel and on the picture
-    $(id).textContent = playing && !recording ? '停止' : '播放動畫';
+    $(id).textContent = playing && !recording ? t('stop') : t('play');
     $(id).disabled = !hasRoute || recording;
   }
   $('stagePlay').hidden = !hasRoute || recording;
-  $('video').textContent = recording ? '取消錄製' : '下載影片';
+  $('video').textContent = recording ? t('cancelVideo') : t('video');
   $('video').disabled = !hasRoute || (playing && !recording);
   $('png').disabled = playing;
   $('home').disabled = state.stops.length < 2;
@@ -317,8 +320,8 @@ $('play').addEventListener('click', watch);
 $('stagePlay').addEventListener('click', watch);
 $('share').addEventListener('click', async () => {
   const link = shareLink();
-  try { await navigator.clipboard.writeText(link); say('已複製連結，貼給朋友就能看到這趟行程'); }
-  catch { prompt('複製這個連結：', link); }
+  try { await navigator.clipboard.writeText(link); say(t('copied')); }
+  catch { prompt(t('copyPrompt'), link); }
 });
 // ---- handing over the file
 // A computer just downloads. A phone gets a sheet with the finished file and a save button,
@@ -358,22 +361,22 @@ function hand(blob, name, done) {
   const view = document.createElement(video ? 'video' : 'img');
   view.src = held.url;
   if (video) Object.assign(view, { controls: true, playsInline: true, muted: true, loop: true });
-  else view.alt = '你的 Travel Year 海報';
+  else view.alt = t('posterAlt');
   $('savePreview').replaceChildren(view);
-  $('saveTitle').textContent = video ? '影片做好了' : '圖片做好了';
-  $('saveTip').textContent = video ? '' : '也可以長按上面的圖片來儲存。';
+  $('saveTitle').textContent = t(video ? 'videoReady' : 'imageReady');
+  $('saveTip').textContent = video ? '' : t('holdToSave');
   const file = new File([blob], name, { type: blob.type });
   $('saveShare').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
   Object.assign($('saveFile'), { href: held.url, download: name });
   sheet.hidden = false;
-  say(video ? '影片做好了，請在跳出的視窗按儲存' : '圖片做好了，請在跳出的視窗按儲存');
+  say(t(video ? 'videoReadyNote' : 'imageReadyNote'));
 }
 $('saveShare').addEventListener('click', async () => {
   if (!held) return;
   try {
     await navigator.share({ files: [new File([held.blob], held.name, { type: held.blob.type })] });
   } catch (err) {
-    if (err.name !== 'AbortError') $('saveTip').textContent = '這個瀏覽器不讓網頁分享檔案，請改按「下載檔案」，或改用 Chrome、Safari 開啟。';
+    if (err.name !== 'AbortError') $('saveTip').textContent = t('shareBlocked');
   }
 });
 $('saveClose').addEventListener('click', closeSheet);
@@ -417,7 +420,7 @@ renderSupporter();
 
 $('png').addEventListener('click', async () => {
   paint();
-  hand(await makeImage(canvas), fileName('png'), '已下載圖片');
+  hand(await makeImage(canvas), fileName('png'), t('imageSaved'));
 });
 $('video').addEventListener('click', async () => {
   if (recording) return stop();
@@ -425,16 +428,16 @@ $('video').addEventListener('click', async () => {
   try {
     recorder = recordVideo(canvas);
   } catch {
-    return say('這個瀏覽器不支援錄製影片，請改用 Chrome、Edge 或 Safari。');
+    return say(t('noVideo'));
   }
   recording = true;
-  say(`錄製中，約 ${Math.ceil(timeline.total)} 秒。請停留在這個分頁。`);
+  say(t('recordingNote', { n: Math.ceil(timeline.total) }));
   let finished = false;
   onStop = async () => {
     recording = false;
     const blob = await recorder.finish(finished);
-    if (blob) hand(blob, fileName(recorder.ext), `已下載影片（${recorder.ext.toUpperCase()}）`);
-    else say('已取消錄製');
+    if (blob) hand(blob, fileName(recorder.ext), t('videoSaved', { ext: recorder.ext.toUpperCase() }));
+    else say(t('recordingCancelled'));
   };
   play();
   const total = timeline.total;
@@ -462,7 +465,7 @@ function showHint(e) {
   hint.hidden = !city;
   if (!city) return;
   const box = $('stage').getBoundingClientRect();
-  hint.textContent = `＋ ${city.zh ? `${city.zh} ${city.name}` : city.name}`;
+  hint.textContent = `＋ ${lang === 'zh' && city.zh ? `${city.zh} ${city.name}` : city.name}`;
   hint.style.left = `${e.clientX - box.left}px`;
   hint.style.top = `${e.clientY - box.top}px`;
 }
@@ -492,7 +495,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (city) { // a tap on the globe adds the city there, without turning the view away
     manual = stillFrame().center;
     addStop(city);
-    say(`已加入 ${city.zh || city.name}`);
+    say(t('added', { name: cityName(city) }));
   } else paint();
 });
 canvas.addEventListener('pointercancel', () => { dragFrom = null; canvas.classList.remove('turning'); paint(); });
