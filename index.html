@@ -68,8 +68,8 @@
             <button type="button" data-line="dash">虛線</button>
           </div>
           <div class="support" id="supportRow" hidden>
-            <button id="support" type="button">拿掉海報上的網址 · 成為支持者</button>
-            <label id="signField" hidden>海報署名<input id="sign" type="text" maxlength="30" placeholder="留空就不顯示，也可以填 @你的帳號" /></label>
+            <button id="support" type="button">Remove the site address · Become a supporter</button>
+            <label id="signField" hidden>Poster signature<input id="sign" type="text" maxlength="30" placeholder="Leave empty for none, or add @yourhandle" /></label>
           </div>
           <div class="actions">
             <button id="play" type="button" class="primary">播放動畫</button>
@@ -100,26 +100,26 @@
           按了沒有反應？App 的內建瀏覽器會擋下載，請點右上角的「⋯」選「在瀏覽器中開啟」。
           <a data-open-chrome href="#" hidden>用 Chrome 開啟</a>
         </p>
-        <button id="saveSupport" type="button" class="quiet" hidden>想拿掉右下角的網址？成為支持者</button>
+        <button id="saveSupport" type="button" class="quiet" hidden>Want the site address off your poster? Become a supporter</button>
         <button id="saveClose" type="button">關閉</button>
       </div>
     </div>
     <div class="save-sheet" id="paySheet" role="dialog" aria-modal="true" aria-labelledby="payTitle" hidden>
       <form class="save-card" id="payForm">
-        <h2 id="payTitle">支持 Travel Year</h2>
-        <p class="pay-lead">這個工具免費，也會一直免費。喜歡的話，請我喝杯咖啡，你會得到：</p>
+        <h2 id="payTitle">Support Travel Year</h2>
+        <p class="pay-lead">Travel Year is free and stays free. If you enjoy it, buy me a coffee and you get:</p>
         <ul class="pay-list">
-          <li>拿掉海報和影片右下角的網址</li>
-          <li>或換成你自己的署名，例如 @你的帳號</li>
-          <li>之後新增的支持者樣式</li>
+          <li>No site address on your poster and video</li>
+          <li>Or your own signature there, like @yourhandle</li>
+          <li>Supporter styles as they are added</li>
         </ul>
         <p class="save-tip" id="payPrice"></p>
-        <a id="payGo" class="button primary" href="#" target="_blank" rel="noopener" hidden>前往付款</a>
-        <p class="save-tip" id="paySoon" hidden>付款頁面還在準備中，很快開放。</p>
-        <label class="pay-code">已經付款了？貼上序號<input id="payCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
-        <button id="payUnlock" type="submit">解鎖</button>
+        <a id="payGo" class="button primary" href="#" target="_blank" rel="noopener" hidden>Continue to checkout</a>
+        <p class="save-tip" id="paySoon" hidden>Checkout is not open yet. Coming soon.</p>
+        <label class="pay-code">Already paid? Paste your license key<input id="payCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
+        <button id="payUnlock" type="submit">Unlock</button>
         <p class="save-tip" id="payNote" role="status"></p>
-        <button id="payClose" type="button">關閉</button>
+        <button id="payClose" type="button">Close</button>
       </form>
     </div>
   </body>

@@ -7,7 +7,7 @@
 export const STORE_SETUP = {
   checkout: '',   // the product page, e.g. https://yourname.gumroad.com/l/travel-year
   productId: '',  // the product's ID, shown next to "Generate a unique license key" on its Content page
-  price: '自由定價，最低 US$2',
+  price: 'Pay what you want, from US$2',
 };
 const MAX_USES = 20; // one purchase unlocks a handful of browsers, not the whole internet
 
@@ -34,9 +34,9 @@ export function setSignature(text) {
 // The check is Gumroad's licence lookup, which a browser may call without a secret.
 export async function unlock(raw) {
   const code = raw.trim();
-  if (!code) return '請貼上付款後收到的序號。';
+  if (!code) return 'Paste the license key from your receipt.';
   if (LOCAL && code === 'PREVIEW') return accept(code);
-  if (!STORE_SETUP.checkout || !STORE_SETUP.productId) return '付款還沒開放，序號暫時無法驗證。';
+  if (!STORE_SETUP.checkout || !STORE_SETUP.productId) return 'Checkout is not open yet, so keys cannot be checked.';
   let answer;
   try {
     const res = await fetch('https://api.gumroad.com/v2/licenses/verify', {
@@ -45,12 +45,12 @@ export async function unlock(raw) {
     });
     answer = await res.json(); // an unknown code comes back as 404 with success: false
   } catch {
-    return '連不上付款服務，請檢查網路後再試一次。';
+    return 'Could not reach the payment service. Check your connection and try again.';
   }
-  if (!answer.success) return '找不到這組序號。請確認是否完整貼上（收據信裡的 License key）。';
+  if (!answer.success) return 'That key was not found. Check that you pasted the whole license key from your receipt email.';
   const bought = answer.purchase || {};
-  if (bought.refunded || bought.chargebacked || bought.disputed) return '這筆付款已經退款，序號不能再使用。';
-  if (answer.uses > MAX_USES) return '這組序號已在太多裝置上用過。需要協助請回覆收據信。';
+  if (bought.refunded || bought.chargebacked || bought.disputed) return 'This purchase was refunded, so the key no longer works.';
+  if (answer.uses > MAX_USES) return 'This key has been used on too many devices. Reply to your receipt email for help.';
   return accept(code);
 }
 function accept(code) {

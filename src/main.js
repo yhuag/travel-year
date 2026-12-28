@@ -389,7 +389,7 @@ function renderSupporter() {
   if (on) $('sign').value = signature();
 }
 function openPay() {
-  $('payPrice').textContent = `${STORE_SETUP.price}，一次付清，之後每一年都能用。`;
+  $('payPrice').textContent = `${STORE_SETUP.price}. One-time payment, yours to use every year.`;
   $('payGo').hidden = !STORE_SETUP.checkout;
   $('paySoon').hidden = Boolean(STORE_SETUP.checkout);
   if (STORE_SETUP.checkout) $('payGo').href = STORE_SETUP.checkout;
@@ -402,7 +402,7 @@ $('payClose').addEventListener('click', () => { paySheet.hidden = true; });
 $('payForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('payUnlock').disabled = true;
-  $('payNote').textContent = '檢查中…';
+  $('payNote').textContent = 'Checking…';
   const problem = await unlock($('payCode').value);
   $('payUnlock').disabled = false;
   if (problem) { $('payNote').textContent = problem; return; }
@@ -410,7 +410,7 @@ $('payForm').addEventListener('submit', async (e) => {
   $('payCode').value = '';
   renderSupporter();
   paint();
-  say('謝謝你的支持！海報上的網址已經拿掉，你也可以換成自己的署名。');
+  say('Thank you for your support! The site address is off your poster. You can add your own signature instead.');
 });
 $('sign').addEventListener('input', () => { setSignature($('sign').value); paint(); });
 renderSupporter();
