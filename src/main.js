@@ -301,6 +301,7 @@ function renderControls() {
   const hasRoute = timeline.legs.length > 0;
   for (const id of ['play', 'stagePlay']) { // the same control in the panel and on the picture
     $(id).textContent = playing && !recording ? t('stop') : t('play');
+    $(id).dataset.icon = playing && !recording ? 'stop' : 'play';
     $(id).disabled = !hasRoute || recording;
   }
   $('stagePlay').hidden = !hasRoute || recording;
@@ -393,6 +394,43 @@ $('saveShare').addEventListener('click', async () => {
 });
 $('saveClose').addEventListener('click', closeSheet);
 
+// ---- a few seconds of fireworks, for the moment someone becomes a supporter
+function celebrate() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const sky = document.createElement('canvas');
+  sky.className = 'fireworks';
+  const scale = Math.min(devicePixelRatio || 1, 2);
+  sky.width = innerWidth * scale; sky.height = innerHeight * scale;
+  document.body.append(sky);
+  const g = sky.getContext('2d');
+  g.scale(scale, scale);
+  const colours = Object.values(ROUTES).map((c) => c.day);
+  const sparks = [];
+  const burst = (x, y) => {
+    const colour = colours[Math.floor(Math.random() * colours.length)];
+    for (let i = 0; i < 34; i++) {
+      const a = (i / 34) * Math.PI * 2, v = 2.2 + Math.random() * 3.2;
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, colour });
+    }
+  };
+  const shots = [[0.5, 0.34, 0], [0.28, 0.44, 320], [0.72, 0.4, 620], [0.42, 0.26, 950], [0.62, 0.3, 1250]];
+  for (const [x, y, wait] of shots) setTimeout(() => burst(innerWidth * x, innerHeight * y), wait);
+  const began = performance.now();
+  const frame = (now) => {
+    g.clearRect(0, 0, innerWidth, innerHeight);
+    for (const s of sparks) {
+      s.x += s.vx; s.y += s.vy; s.vy += 0.045; s.vx *= 0.985; s.vy *= 0.985; s.life -= 0.013;
+      if (s.life <= 0) continue;
+      g.globalAlpha = s.life;
+      g.fillStyle = s.colour;
+      g.beginPath(); g.arc(s.x, s.y, 2.6 * s.life + 0.6, 0, Math.PI * 2); g.fill();
+    }
+    if (now - began < 3200) requestAnimationFrame(frame);
+    else sky.remove();
+  };
+  requestAnimationFrame(frame);
+}
+
 // ---- supporter edition
 const paySheet = $('paySheet');
 function renderSupporter() {
@@ -425,6 +463,7 @@ $('payForm').addEventListener('submit', async (e) => {
   renderSupporter();
   paint();
   say(t('payThanks'));
+  celebrate();
   $('sign').focus();
 });
 $('sign').addEventListener('input', () => { setSignature($('sign').value); paint(); });

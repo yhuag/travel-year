@@ -84,24 +84,26 @@
           <section class="group" aria-labelledby="saveHead">
             <h2 id="saveHead" data-t="sectionSave">看成果、存下來</h2>
             <div class="actions">
-              <button id="play" type="button" class="primary">播放動畫</button>
-              <button id="png" type="button" data-t="png">下載圖片</button>
-              <button id="video" type="button">下載影片</button>
-              <button id="share" type="button" data-t="share">複製連結</button>
+              <button id="play" type="button" class="primary" data-icon="play">播放動畫</button>
+              <button id="png" type="button" data-icon="image"><span data-t="png">下載圖片</span></button>
+              <button id="video" type="button" data-icon="video">下載影片</button>
+              <button id="share" type="button" data-icon="link"><span data-t="share">複製連結</span></button>
             </div>
             <div class="extras">
               <button id="clubOpen" type="button" class="row" hidden>
+                <span class="row-ico" data-icon="ticket" aria-hidden="true"></span>
                 <span class="row-main"><b data-t="clubRowTitle">影片下載</b><small id="clubRowSub"></small></span>
                 <span class="row-side" id="clubRowSide"></span>
               </button>
               <button id="support" type="button" class="row" hidden>
+                <span class="row-ico" data-icon="spark" aria-hidden="true"></span>
                 <span class="row-main"><b data-t="supportRowTitle">成為支持者</b><small data-t="supportRowSub">拿掉海報上的網址，影片無限下載</small></span>
                 <span class="row-side" aria-hidden="true">›</span>
               </button>
               <div id="signField" class="sign" hidden>
                 <p class="unlocked" data-t="supporterOn">Supporter unlocked</p>
                 <label><span data-t="signLabel">Sign the bottom-right corner? (optional)</span><input id="sign" type="text" maxlength="30" data-t-placeholder="signPlaceholder" /></label>
-                <button id="giftMake" type="button" hidden></button>
+                <button id="giftMake" type="button" data-icon="ticket" hidden></button>
               </div>
             </div>
           </section>
@@ -115,7 +117,7 @@
 
       <section class="stage" id="stage">
         <canvas id="canvas" data-t-label="canvasLabel" aria-label="年度航線圖預覽。靜止時可拖曳轉動地球，點一下地球加入該處的城市。"></canvas>
-        <button id="stagePlay" type="button" class="stage-play">播放動畫</button>
+        <button id="stagePlay" type="button" class="stage-play" data-icon="play">播放動畫</button>
         <div id="hint" class="hint" hidden></div>
       </section>
     </main>
