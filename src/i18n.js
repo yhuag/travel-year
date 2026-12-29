@@ -205,4 +205,5 @@ export function translatePage() {
   for (const el of document.querySelectorAll('[data-t-html]')) el.innerHTML = t(el.dataset.tHtml);
   for (const el of document.querySelectorAll('[data-t-placeholder]')) el.placeholder = t(el.dataset.tPlaceholder);
   for (const el of document.querySelectorAll('[data-t-label]')) el.setAttribute('aria-label', t(el.dataset.tLabel));
+  document.documentElement.classList.remove('wait-lang'); // index.html hides an English visitor's page until here
 }

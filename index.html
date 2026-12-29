@@ -18,6 +18,21 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#14213D" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2314213D'/%3E%3Cpath d='M6 20 Q16 2 26 14' fill='none' stroke='%23FF6B1A' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <script>
+      // The page is written in Chinese and switched to English by the app. For an English visitor,
+      // keep it out of sight until that has happened, so no Chinese flashes by. Same rule as src/i18n.js.
+      (function () {
+        var ok = function (v) { return v === 'en' || v === 'zh' ? v : null; }, saved = null;
+        try { saved = localStorage.getItem('travel-year:lang'); } catch (e) {}
+        var lang = ok(new URLSearchParams(location.search).get('lang')) || ok(saved) || ((navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en');
+        if (lang !== 'en') return;
+        var root = document.documentElement;
+        root.lang = 'en'; root.classList.add('wait-lang');
+        document.title = 'Travel Year: your year of travel as one flight map';
+        setTimeout(function () { root.classList.remove('wait-lang'); }, 3000); // never leave the page blank
+      })();
+    </script>
+    <style>.wait-lang body { visibility: hidden; }</style>
   </head>
   <body>
     <p class="in-app" data-in-app hidden>
