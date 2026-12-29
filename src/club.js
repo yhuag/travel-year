@@ -7,6 +7,9 @@
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const API = LOCAL ? 'http://localhost:8787' : 'https://travel-year-api.travelyear.workers.dev';
 export const clubOn = Boolean(API);
+// Read before the address is tidied: did this visit come through someone's trip, invite or pass link,
+// or to the plain address (typed from a poster, or a bare link)?
+export const cameByLink = /[#&?](trip|r|g)=/.test(location.href);
 
 const ID_KEY = 'travel-year:device';
 const ARRIVED_KEY = 'travel-year:arrived';

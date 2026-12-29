@@ -47,7 +47,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS notes_by_day ON notes (day)`,
 ];
 const STEPS = new Set(['visit', 'zh', 'en', 'phone', 'desktop', 'city1', 'city3', 'play', 'watched', 'image', 'video',
-  'share', 'search_miss', 'club_open', 'pay_open', 'pay_go', 'spread_shown', 'spread_copy', 'unlocked', 'asked', 'like', 'meh']);
+  'share', 'search_miss', 'club_open', 'pay_open', 'pay_go', 'spread_shown', 'spread_copy', 'via_link', 'via_bare', 'unlocked', 'asked', 'like', 'meh']);
 const NOTES_PER_DAY = 300;
 const NOTE_MAX = 200;
 const CODE = /^[A-Z2-9]{6}$/;
