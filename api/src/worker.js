@@ -31,6 +31,9 @@ const SCHEMA = [
      token TEXT PRIMARY KEY, giver TEXT NOT NULL, day TEXT NOT NULL,
      claimed_by TEXT, created INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS gifts_by_giver ON gifts (giver, day)`,
+  // The board's running sum, one row. Adding up every traveller on each visit read the whole
+  // table every time, which used up a day's allowance once a few thousand people had come.
+  `CREATE TABLE IF NOT EXISTS totals (id INTEGER PRIMARY KEY CHECK (id = 1), km REAL NOT NULL, travellers INTEGER NOT NULL)`,
 ];
 let ready;
 
@@ -69,7 +72,11 @@ async function device(db, id) {
 }
 
 async function total(db) {
-  const row = await db.prepare('SELECT COALESCE(SUM(km), 0) AS km, COUNT(*) AS travellers FROM devices WHERE km > 0').first();
+  let row = await db.prepare('SELECT km, travellers FROM totals WHERE id = 1').first();
+  if (!row) { // first run only: count everyone once, then keep the sum up to date in made()
+    await db.prepare('INSERT OR IGNORE INTO totals (id, km, travellers) SELECT 1, COALESCE(SUM(km), 0), COUNT(*) FROM devices WHERE km > 0').run();
+    row = await db.prepare('SELECT km, travellers FROM totals WHERE id = 1').first();
+  }
   return { km: Math.round(row.km), travellers: row.travellers };
 }
 
@@ -136,7 +143,13 @@ const actions = {
   // sent them, this is the moment both get their pass.
   async made(db, me, body) {
     const km = Math.min(KM_MAX, Math.max(0, Number(body.km) || 0));
-    if (km > 0) await db.prepare('UPDATE devices SET km = ? WHERE id = ?').bind(km, me.id).run();
+    if (km > 0 && km !== me.km) {
+      await total(db); // makes sure the running sum exists before it is changed
+      await db.batch([
+        db.prepare('UPDATE devices SET km = ? WHERE id = ?').bind(km, me.id),
+        db.prepare('UPDATE totals SET km = km + ?, travellers = travellers + ? WHERE id = 1').bind(km - me.km, me.km > 0 ? 0 : 1),
+      ]);
+    }
     if (!me.invited_by || me.settled || km <= 0) return {};
     const first = await db.prepare('UPDATE devices SET settled = 1, credits = MIN(credits + 1, ?) WHERE id = ? AND settled = 0')
       .bind(HOLD_MAX, me.id).run();
