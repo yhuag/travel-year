@@ -2,6 +2,7 @@
 import rows from './data/cities.json';
 import aliases from './data/aliases.js';
 import airports from './data/airports.js';
+import places from './data/places.json'; // every scheduled airport, and the small places and islands they serve
 
 const zhRegion = new Intl.DisplayNames(['zh-Hant'], { type: 'region' });
 const enRegion = new Intl.DisplayNames(['en'], { type: 'region' });
@@ -28,13 +29,17 @@ const index = rows.map(([name, cc, lat, lon, pop, zhName = '']) => {
   byKey.set(`${name}|${cc}`, entry);
   return entry;
 });
+for (const [name, cc, lat, lon, zh = ''] of places.extra) {
+  index.push({ city: { name, zh, cc, lat, lon }, pop: 0, keys: [norm(name)], zh: zh ? [norm(zh)] : [], country: [] });
+}
 
 export function searchCities(query, limit = 8) {
   const q = norm(query);
   if (!q) return [];
   const hits = [];
   // "SAN" typed in capitals means the airport; "san" is more likely the start of San Francisco
-  const airport = /^[a-z]{3}$/.test(q) && byKey.get(airports[q.toUpperCase()]);
+  const code = /^[a-z]{3}$/.test(q) && q.toUpperCase();
+  const airport = code && (byKey.get(airports[code]) || index[places.codes[code]]); // the hand-picked city for big airports first
   const airportScore = /^[A-Z]{3}$/.test(query.trim()) ? -1.5 : 0.5;
   for (let i = 0; i < index.length; i++) {
     const e = index[i];

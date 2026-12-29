@@ -25,7 +25,7 @@ const placeNote = (s) => (lang === 'zh' ? [s.zh, countryZh(s.cc)].filter(Boolean
 function sample() {
   const pick = (n) => ({ ...searchCities(n, 1)[0], mode: 'air' });
   const stops = (lang === 'zh' ? ['Taipei', 'Tokyo'] : ['New York', 'London']).map(pick); // one flight to show how it works; the rest is the visitor's
-  return { name: '', year: String(new Date().getFullYear()), format: 'tall', theme: 'day', stops };
+  return { name: '', year: String(new Date().getFullYear()), format: 'tall', theme: 'day', stops, sample: true };
 }
 // A trip can travel in a link: "#trip=25.048,121.532;35.690,139.692g&year=2026".
 // Only coordinates and a few checked settings are read from it; cities are looked up locally.
@@ -150,12 +150,18 @@ function renderList() {
     </li>`;
   }).join('');
   $('empty').hidden = state.stops.length > 0;
+  // A first-time visitor is looking at a sample: say where to start, until they do.
+  const fresh = Boolean(state.sample);
+  $('guide').hidden = !fresh;
+  $('search').classList.toggle('nudge', fresh);
+  list.classList.toggle('sample', fresh);
 }
 
 list.addEventListener('click', (e) => {
   const row = e.target.closest('.stop');
   if (!row) return;
   const i = [...list.children].indexOf(row);
+  delete state.sample; // editing the sample makes it theirs
   if (e.target.closest('.remove')) state.stops.splice(i, 1);
   else if (e.target.closest('.leg')) state.stops[i].mode = state.stops[i].mode === 'ground' ? 'air' : 'ground';
   else return;
@@ -170,19 +176,38 @@ Sortable.create(list, {
   ghostClass: 'dragging',
   onEnd({ oldIndex, newIndex }) {
     if (oldIndex === newIndex) return;
+    delete state.sample;
     state.stops.splice(newIndex, 0, state.stops.splice(oldIndex, 1)[0]);
     commit();
   },
 });
 
+// Adds stops to the end. The sample trip makes way for the visitor's first own city;
+// returns true when that happened.
 function addStop(...cities) {
+  const first = Boolean(state.sample);
+  if (first) { state.stops = []; delete state.sample; }
   state.stops.push(...cities.map((city) => ({ ...city, mode: 'air' })));
-  commit({ keepView: true });
+  commit({ keepView: !first });
   list.scrollTop = list.scrollHeight;
+  return first;
+}
+// One tap added a city: say so, with a way back in case the tap was a slip.
+function addOne(city) {
+  const first = addStop(city);
+  const stop = state.stops.at(-1);
+  say(t(first ? 'addedFirst' : 'added', { name: cityName(city) }), 7000, {
+    label: t('undo'),
+    run() {
+      const i = state.stops.lastIndexOf(stop);
+      if (i >= 0) { state.stops.splice(i, 1); commit({ keepView: true }); }
+      say('');
+    },
+  });
 }
 
-$('home').addEventListener('click', () => state.stops.length && addStop(state.stops[0]));
-$('clear').addEventListener('click', () => { state.stops = []; commit(); });
+$('home').addEventListener('click', () => { delete state.sample; if (state.stops.length) addStop(state.stops[0]); });
+$('clear').addEventListener('click', () => { delete state.sample; state.stops = []; commit(); });
 
 // ---------------------------------------------------------------- one-tap cities
 
@@ -200,7 +225,7 @@ function renderPicker() {
   picker.onclick = (e) => {
     const tab = e.target.closest('[data-region]'), chip = e.target.closest('[data-city]');
     if (tab) { region = tab.dataset.region; renderPicker(); }
-    else if (chip) { const c = open.cities[+chip.dataset.city]; addStop(c); say(t('added', { name: cityName(c) })); }
+    else if (chip) addOne(open.cities[+chip.dataset.city]);
   };
 }
 
@@ -236,7 +261,7 @@ function choose(i) {
     const { cities, missing } = bulk;
     addStop(...cities);
     say(missing.length ? t('addedSkipped', { n: cities.length, list: listJoin(missing) }) : t('addedMany', { n: cities.length }));
-  } else if (found[i]) addStop(found[i]);
+  } else if (found[i]) { if (addStop(found[i])) say(t('addedFirst', { name: cityName(found[i]) })); }
   else return;
   search.value = '';
   bulk = null;
@@ -321,9 +346,16 @@ function renderControls() {
 const fileName = (ext) => `travel-year-${state.year || 'trip'}.${ext}`;
 // A short message that floats over the page and leaves by itself.
 let toastTimer = 0;
-const say = (text, ms = 6000) => {
+const say = (text, ms = 6000, action = null) => {
   const el = $('status');
   el.textContent = text;
+  if (action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = action.label;
+    button.addEventListener('click', action.run);
+    el.append(button);
+  }
   el.classList.toggle('show', Boolean(text));
   clearTimeout(toastTimer);
   if (text) toastTimer = setTimeout(() => el.classList.remove('show'), ms);
@@ -585,7 +617,26 @@ function cityUnder(e) {
     ((e.clientX - box.left) * canvas.width) / box.width, ((e.clientY - box.top) * canvas.height) / box.height);
   return at && nearestCity(at[0], at[1], 2.5 / frame.zoom);
 }
+// A finger gives no preview of where it will land, so on a touch screen a tap only asks:
+// the label stays put and a second tap on it adds the city. A mouse sees the label while
+// hovering, so its click adds straight away.
+let asking = null;
+function stopAsking() { asking = null; hint.hidden = true; hint.classList.remove('ask'); }
+function ask(city, e) {
+  const box = $('stage').getBoundingClientRect();
+  asking = city;
+  hint.textContent = `＋ ${lang === 'zh' && city.zh ? `${city.zh} ${city.name}` : city.name}`;
+  hint.classList.add('ask');
+  hint.hidden = false;
+  const half = hint.offsetWidth / 2 + 8;
+  hint.style.left = `${clamp(e.clientX - box.left, half, box.width - half)}px`;
+  hint.style.top = `${Math.max(64, e.clientY - box.top)}px`;
+}
+hint.addEventListener('click', () => { const city = asking; stopAsking(); if (city) { manual = stillFrame().center; addOne(city); } });
+document.addEventListener('pointerdown', (e) => { if (asking && e.target !== hint) stopAsking(); }, true);
+
 function showHint(e) {
+  if (asking) return;
   const city = !playing && !dragFrom?.moved && cityUnder(e);
   hint.hidden = !city;
   if (!city) return;
@@ -617,14 +668,14 @@ canvas.addEventListener('pointerup', (e) => {
   const city = tap && cityUnder(e);
   dragFrom = null;
   canvas.classList.remove('turning');
-  if (city) { // a tap on the globe adds the city there, without turning the view away
+  if (city && e.pointerType !== 'mouse') { ask(city, e); paint(); }
+  else if (city) { // a click on the globe adds the city there, without turning the view away
     manual = stillFrame().center;
-    addStop(city);
-    say(t('added', { name: cityName(city) }));
+    addOne(city);
   } else paint();
 });
 canvas.addEventListener('pointercancel', () => { dragFrom = null; canvas.classList.remove('turning'); paint(); });
-canvas.addEventListener('pointerleave', () => { hint.hidden = true; });
+canvas.addEventListener('pointerleave', () => { if (!asking) hint.hidden = true; });
 
 // ---------------------------------------------------------------- go
 
