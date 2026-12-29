@@ -37,7 +37,8 @@ function shareLink() {
   q.set('year', state.year); q.set('f', state.format); q.set('t', state.theme); q.set('c', state.color || 'blue');
   if (state.line === 'dash') q.set('l', 'dash');
   if (inviteParam()) q.set('r', inviteParam()); // whoever opens this came through me
-  return `${location.origin}${location.pathname}#${q}`;
+  // English links go through /en/, whose preview card is in English; the page itself is the same.
+  return `${location.origin}${location.pathname.replace(/index\.html$/, '')}${lang === 'en' ? 'en/' : ''}#${q}`;
 }
 function fromLink() {
   // The trip rides in the #fragment; the "open in Chrome" hand-off has to use ?query instead.
