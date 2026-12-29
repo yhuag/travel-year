@@ -9,7 +9,8 @@
     "cities": "node scripts/build-cities.mjs",
     "deploy": "sh scripts/deploy.sh",
     "api:dev": "wrangler dev --config api/wrangler.toml --port 8787 --var DEV:1",
-    "api:deploy": "wrangler deploy --config api/wrangler.toml"
+    "api:deploy": "wrangler deploy --config api/wrangler.toml",
+    "stats": "sh scripts/stats.sh"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.1",

@@ -124,6 +124,18 @@
       </section>
     </main>
     <script type="module" src="/src/main.js"></script>
+    <div id="opinion" class="opinion" hidden>
+      <p id="opinionQ"></p>
+      <div id="opinionPick" class="opinion-row">
+        <button type="button" id="opinionYes" data-t="opinionYes">喜歡</button>
+        <button type="button" id="opinionNo" data-t="opinionNo">差一點</button>
+        <button type="button" id="opinionSkip" class="quiet" data-t="opinionSkip">略過</button>
+      </div>
+      <form id="opinionForm" class="opinion-row" hidden>
+        <input id="opinionText" type="text" maxlength="200" autocomplete="off" data-t-placeholder="opinionHint" data-t-label="opinionWhat" aria-label="少了什麼？" />
+        <button type="submit" data-t="opinionSend">送出</button>
+      </form>
+    </div>
     <p id="status" class="toast" role="status"></p>
     <div class="save-sheet" id="saveSheet" role="dialog" aria-modal="true" aria-labelledby="saveTitle" hidden>
       <div class="save-card">

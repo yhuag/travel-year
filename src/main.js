@@ -8,7 +8,7 @@ import { vec, lonLat, angle, clamp, EARTH_KM } from './geo.js';
 import { download, makeImage, recordVideo } from './export.js';
 import { lang, setLang, t, listJoin, cityName, translatePage } from './i18n.js';
 import { STORE_SETUP, supporterOffered, isSupporter, signature, setSignature, unlock, supporterKey } from './supporter.js';
-import { clubOn, club, onClub, hello, made, mayRecord, newGift, inviteParam, videoOpen } from './club.js';
+import { clubOn, club, onClub, hello, made, mayRecord, newGift, inviteParam, videoOpen, step, sendNote } from './club.js';
 
 const FORMATS = { tall: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
 const STORE = 'travel-year:v1';
@@ -113,7 +113,10 @@ function tick(now) {
   if (!playing) return;
   const t = (now - playStart) / 1000;
   paint(Math.min(t, timeline.total));
-  if (t >= timeline.total) return stop();
+  if (t >= timeline.total) {
+    if (!state.sample && !recording) step('watched'); // saw their own trip through to the end
+    return stop();
+  }
   requestAnimationFrame(tick);
 }
 function play() {
@@ -190,6 +193,8 @@ function addStop(...cities) {
   state.stops.push(...cities.map((city) => ({ ...city, mode: 'air' })));
   commit({ keepView: !first });
   list.scrollTop = list.scrollHeight;
+  step('city1');
+  if (state.stops.length >= 3) step('city3');
   return first;
 }
 // One tap added a city: say so, with a way back in case the tap was a slip.
@@ -272,6 +277,7 @@ function choose(i) {
 function lookUp() {
   bulk = splitItinerary(search.value).length > 1 ? parseItinerary(search.value) : null;
   found = bulk ? [] : searchCities(search.value);
+  if (!bulk && !found.length && search.value.trim().length >= 2) step('search_miss');
   active = 0;
   renderResults();
 }
@@ -363,9 +369,10 @@ const say = (text, ms = 6000, action = null) => {
 
 // On a phone the picture takes the whole screen while you watch a preview you asked for.
 const watch = () => { if (playing) return stop(); document.body.classList.add('watching'); play(); };
-$('play').addEventListener('click', watch);
-$('stagePlay').addEventListener('click', watch);
+$('play').addEventListener('click', () => { step('play'); watch(); });
+$('stagePlay').addEventListener('click', () => { step('play'); watch(); });
 $('share').addEventListener('click', async () => {
+  step('share');
   copy(shareLink(), t('copied'));
 });
 // ---- handing over the file
@@ -394,6 +401,7 @@ const sheet = $('saveSheet');
 let held = null; // { blob, name, url }
 function closeSheet() {
   sheet.hidden = true;
+  if (opinionDue) askOpinion();
   $('savePreview').replaceChildren();
   if (held) URL.revokeObjectURL(held.url);
   held = null;
@@ -473,6 +481,7 @@ function renderSupporter() {
   if (on) $('sign').value = signature();
 }
 function openPay() {
+  step('pay_open');
   $('payGo').hidden = !STORE_SETUP.checkout;
   $('paySoon').hidden = Boolean(STORE_SETUP.checkout);
   if (STORE_SETUP.checkout) $('payGo').href = STORE_SETUP.checkout;
@@ -495,6 +504,7 @@ $('payForm').addEventListener('submit', async (e) => {
   renderSupporter();
   paint();
   say(t('payThanks'));
+  step('unlocked');
   celebrate();
   $('sign').focus();
 });
@@ -505,6 +515,7 @@ renderSupporter();
 const clubSheet = $('clubSheet');
 const MOON_KM = 384400, SUN_KM = 149600000, ROUND_KM = 40075;
 function openClub() {
+  step('club_open');
   $('clubTitle').textContent = t(club && !club.free && !club.credits && !videoOpen() ? 'clubOut' : 'clubTitle');
   const cap = club ? club.inviteCap : 5, got = club ? club.invited : 0;
   $('clubDots').replaceChildren(...Array.from({ length: cap }, (_, i) => {
@@ -547,7 +558,7 @@ async function copy(text, done) {
 $('clubOpen').addEventListener('click', openClub);
 $('clubClose').addEventListener('click', () => { clubSheet.hidden = true; });
 $('clubSupport').addEventListener('click', () => { clubSheet.hidden = true; openPay(); });
-$('clubCopy').addEventListener('click', async () => { await copy(shareLink(), t('clubCopied')); clubSheet.hidden = true; });
+$('clubCopy').addEventListener('click', async () => { step('share'); await copy(shareLink(), t('clubCopied')); clubSheet.hidden = true; });
 $('giftMake').addEventListener('click', async () => {
   const token = await newGift();
   if (!token) return renderClub();
@@ -556,14 +567,54 @@ $('giftMake').addEventListener('click', async () => {
   copy(String(link), t('giftCopied'));
 });
 // A saved picture or video counts the trip on the board, and settles a friend's invite.
-async function saved() {
+async function saved(kind) {
+  step(kind);
+  setTimeout(askOpinion, 1500);
   const answer = await made(timeline.stats.km);
   if (answer && answer.thanked) say(t('thanked'));
 }
+
+// ---- one question, once, right after the first save: did it turn out well?
+const OPINION_KEY = 'travel-year:asked';
+let opinionDue = false;
+function askOpinion() {
+  if (!clubOn || localStorage.getItem(OPINION_KEY) || recording) return;
+  if (!sheet.hidden) { opinionDue = true; return; } // on a phone, wait until the saved picture is put away
+  opinionDue = false;
+  localStorage.setItem(OPINION_KEY, '1');
+  step('asked');
+  $('opinionPick').hidden = false;
+  $('opinionForm').hidden = true;
+  $('opinionQ').textContent = t('opinionQ');
+  $('opinion').hidden = false;
+}
+const closeOpinion = () => { $('opinion').hidden = true; };
+$('opinionSkip').addEventListener('click', closeOpinion);
+$('opinionYes').addEventListener('click', () => {
+  step('like');
+  closeOpinion();
+  say(t('opinionLiked'), 9000, { label: t('share'), run: () => { step('share'); copy(shareLink(), t('copied')); } });
+});
+$('opinionNo').addEventListener('click', () => {
+  step('meh');
+  $('opinionQ').textContent = t('opinionWhat');
+  $('opinionPick').hidden = true;
+  $('opinionForm').hidden = false;
+  $('opinionText').focus();
+});
+$('opinionForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = $('opinionText').value.trim();
+  if (text) sendNote(text, lang);
+  $('opinionText').value = '';
+  closeOpinion();
+  say(t(text ? 'opinionSent' : 'opinionLater'));
+});
 if (clubOn) {
   $('payItemClub').hidden = false;
   document.querySelector('.pay-lead[data-t="payLead"]').textContent = t('payLeadClub');
   onClub(renderClub);
+  step('visit'); step(lang); step(PHONE ? 'phone' : 'desktop'); // ride along with the hello below
   hello(supporterKey()).then((answer) => {
     if (!answer) return;
     document.querySelector('.credits').innerHTML = t('creditsClub');
@@ -576,7 +627,7 @@ if (clubOn) {
 $('png').addEventListener('click', async () => {
   paint();
   hand(await makeImage(canvas), fileName('png'), t('imageSaved'));
-  saved();
+  saved('image');
 });
 $('video').addEventListener('click', async () => {
   if (recording) return stop();
@@ -593,7 +644,7 @@ $('video').addEventListener('click', async () => {
   onStop = async () => {
     recording = false;
     const blob = await recorder.finish(finished);
-    if (blob) { hand(blob, fileName(recorder.ext), t('videoSaved', { ext: recorder.ext.toUpperCase() })); saved(); }
+    if (blob) { hand(blob, fileName(recorder.ext), t('videoSaved', { ext: recorder.ext.toUpperCase() })); saved('video'); }
     else say(t('recordingCancelled'));
   };
   play();

@@ -284,3 +284,14 @@ button[data-icon] { display: inline-flex; align-items: center; justify-content: 
 /* a touch on the globe asks before it adds: the label becomes a button */
 .hint.ask { pointer-events: auto; cursor: pointer; transform: translate(-50%, -165%); padding: 10px 16px; border-radius: 999px; font-size: 15px; box-shadow: 0 8px 22px rgba(20, 33, 61, 0.35); }
 .toast button { pointer-events: auto; margin-left: 12px; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 8px; background: none; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+
+/* one question after the first save */
+.opinion { position: fixed; z-index: 55; left: 50%; bottom: 84px; transform: translateX(-50%); width: min(92vw, 360px); padding: 14px 16px; border-radius: 16px; background: #fff; color: var(--ink); box-shadow: 0 16px 40px rgba(20, 33, 61, 0.25); }
+.opinion[hidden], .opinion-row[hidden] { display: none; }
+.opinion p { margin: 0 0 10px; font-size: 15px; font-weight: 650; }
+.opinion-row { display: flex; gap: 8px; align-items: center; }
+.opinion-row button { height: 40px; padding: 0 16px; border: 1px solid var(--line, #d9dee8); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.opinion-row #opinionYes, .opinion-row button[type='submit'] { border-color: var(--route); background: var(--route); color: #fff; }
+.opinion-row .quiet { margin-left: auto; border-color: transparent; color: var(--sub); font-weight: 500; }
+.opinion-row input { flex: 1; min-width: 0; height: 40px; }
+@media (max-width: 760px) { .opinion { bottom: calc(76px + env(safe-area-inset-bottom)); } }

@@ -54,6 +54,43 @@ function myCode() {
   return code;
 }
 
+// ---- anonymous step counts: how many browsers got as far as each step, nothing about who.
+// A step is reported once a day per browser, and rides along with the next call when it can.
+const STEP_KEY = 'travel-year:steps';
+const queue = [];
+let flushTimer;
+function reported() {
+  const day = new Date().toISOString().slice(0, 10);
+  try {
+    const kept = JSON.parse(localStorage.getItem(STEP_KEY));
+    if (kept && kept.day === day && Array.isArray(kept.done)) return kept;
+  } catch { /* start a new day */ }
+  return { day, done: [] };
+}
+const takeSteps = () => queue.splice(0);
+function flushSteps() {
+  clearTimeout(flushTimer);
+  if (!clubOn || !queue.length) return;
+  // text/plain keeps this a "simple" request: no preflight, and it survives the page closing
+  fetch(`${API}/step`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ steps: takeSteps() }) }).catch(() => {});
+}
+export function step(name) {
+  if (!clubOn) return;
+  const kept = reported();
+  if (kept.done.includes(name)) return;
+  kept.done.push(name);
+  try { localStorage.setItem(STEP_KEY, JSON.stringify(kept)); } catch { /* private mode: count it anyway */ }
+  queue.push(name);
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(flushSteps, 6000);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSteps(); });
+// A sentence the visitor chose to send about what was missing. No id goes with it.
+export function sendNote(text, lang) {
+  if (!clubOn) return;
+  fetch(`${API}/note`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ text, lang, steps: takeSteps() }) }).catch(() => {});
+}
+
 export let club = null; // the service's latest answer, or null before the first one
 const listeners = [];
 export const onClub = (fn) => listeners.push(fn);
@@ -64,7 +101,7 @@ async function ask(name, body = {}) {
     const res = await fetch(`${API}/${name}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: deviceId(), code: myCode(), ...body }),
+      body: JSON.stringify({ id: deviceId(), code: myCode(), ...body, steps: takeSteps() }),
     });
     if (!res.ok) return null;
     club = await res.json();

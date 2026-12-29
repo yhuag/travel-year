@@ -40,7 +40,16 @@ const SCHEMA = [
   // table every time, which used up a day's allowance once a few thousand people had come.
   `CREATE TABLE IF NOT EXISTS totals (id INTEGER PRIMARY KEY CHECK (id = 1), km REAL NOT NULL, travellers INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS devices_by_inviter ON devices (invited_by) WHERE invited_by IS NOT NULL`,
+  // How many browsers reached each step of making a picture, per day. No ids, no trip contents.
+  `CREATE TABLE IF NOT EXISTS steps (day TEXT NOT NULL, step TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, step)) WITHOUT ROWID`,
+  // One-line answers to "what was missing?", sent by choice and without an id.
+  `CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, lang TEXT NOT NULL, text TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS notes_by_day ON notes (day)`,
 ];
+const STEPS = new Set(['visit', 'zh', 'en', 'phone', 'desktop', 'city1', 'city3', 'play', 'watched', 'image', 'video',
+  'share', 'search_miss', 'club_open', 'pay_open', 'unlocked', 'asked', 'like', 'meh']);
+const NOTES_PER_DAY = 300;
+const NOTE_MAX = 200;
 const CODE = /^[A-Z2-9]{6}$/;
 let ready;
 
@@ -65,6 +74,34 @@ async function paid(key, env) {
   } catch {
     return false;
   }
+}
+
+// Step counts are added up in memory and written a batch at a time, so a busy hour costs a
+// handful of writes rather than one per visitor. Counts still waiting when this instance is
+// retired are lost, so the numbers run slightly low; they are for proportions, not accounting.
+let tally = new Map();
+let waiting = 0;
+let since = Date.now();
+function count(steps) {
+  if (!Array.isArray(steps)) return;
+  const day = today();
+  for (const step of steps.slice(0, 20)) {
+    if (!STEPS.has(step)) continue;
+    const key = `${day}|${step}`;
+    tally.set(key, (tally.get(key) || 0) + 1);
+    waiting++;
+  }
+}
+function flush(db, ctx) {
+  if (!waiting || (waiting < 25 && Date.now() - since < 20000)) return;
+  const batch = tally;
+  tally = new Map(); waiting = 0; since = Date.now();
+  const write = db.batch([...batch].map(([key, n]) => {
+    const [day, step] = key.split('|');
+    return db.prepare('INSERT INTO steps (day, step, n) VALUES (?, ?, ?) ON CONFLICT (day, step) DO UPDATE SET n = n + excluded.n').bind(day, step, n);
+  })).catch(() => {});
+  if (ctx) ctx.waitUntil(write);
+  return write;
 }
 
 const find = (db, id) => db.prepare('SELECT * FROM devices WHERE id = ?').bind(id).first();
@@ -234,7 +271,7 @@ function headers(req, env) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const h = headers(req, env);
     const reply = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: h });
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
@@ -244,8 +281,21 @@ export default {
       await ready;
       const name = new URL(req.url).pathname.replace(/^\/+|\/+$/g, '');
       if (req.method === 'GET' && name === 'total') return reply({ total: await total(db) });
-      if (req.method !== 'POST' || !Object.hasOwn(actions, name)) return reply({ error: 'not found' }, 404);
+      if (req.method !== 'POST') return reply({ error: 'not found' }, 404);
       const body = await req.json().catch(() => ({}));
+      count(body.steps);
+      flush(db, ctx);
+      if (name === 'step') return reply({ ok: true });
+      if (name === 'note') {
+        const text = String(body.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, NOTE_MAX);
+        const day = today();
+        if (text) {
+          await db.prepare('INSERT INTO notes (day, lang, text) SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM notes WHERE day = ?) < ?')
+            .bind(day, body.lang === 'en' ? 'en' : 'zh', text, day, NOTES_PER_DAY).run();
+        }
+        return reply({ ok: true });
+      }
+      if (!Object.hasOwn(actions, name)) return reply({ error: 'not found' }, 404);
       const id = String(body.id || '');
       if (!/^[0-9a-f-]{36}$/.test(id)) return reply({ error: 'bad id' }, 400);
       const c = { db, env, body, id, wanted: String(body.code || '').toUpperCase(), me: await find(db, id) };
