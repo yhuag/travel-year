@@ -4,6 +4,11 @@
 // A browser is known only by a random id it made up itself, so none of this is tamper-proof:
 // clearing site data starts over. The rules are there to make sharing worth it, not to be a lock.
 //
+// Most visitors look and leave, so nothing is stored about a browser until it does something
+// that has to be remembered: saves a picture, records a video, arrives through a friend's
+// link or a gift, or unlocks as a supporter. Its invite code is made up by the browser too,
+// so a link can carry it before any of that has happened.
+//
 // The rules
 //   - Everyone's first video is free. A pass, once used, keeps video open for 24 hours,
 //     so fixing a typo and downloading again costs nothing.
@@ -34,7 +39,9 @@ const SCHEMA = [
   // The board's running sum, one row. Adding up every traveller on each visit read the whole
   // table every time, which used up a day's allowance once a few thousand people had come.
   `CREATE TABLE IF NOT EXISTS totals (id INTEGER PRIMARY KEY CHECK (id = 1), km REAL NOT NULL, travellers INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS devices_by_inviter ON devices (invited_by) WHERE invited_by IS NOT NULL`,
 ];
+const CODE = /^[A-Z2-9]{6}$/;
 let ready;
 
 const random = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => ALPHABET[b % ALPHABET.length]).join('');
@@ -60,15 +67,30 @@ async function paid(key, env) {
   }
 }
 
-async function device(db, id) {
-  const found = await db.prepare('SELECT * FROM devices WHERE id = ?').bind(id).first();
-  if (found) return found;
+const find = (db, id) => db.prepare('SELECT * FROM devices WHERE id = ?').bind(id).first();
+
+// How many friends this code has brought in who went on to make something.
+async function brought(db, code) {
+  const row = await db.prepare('SELECT COUNT(*) AS n FROM devices WHERE invited_by = ? AND settled = 1').bind(code).first();
+  return row.n;
+}
+
+// Starts remembering a browser, under the invite code it chose unless someone has it already.
+// Friends its links brought in before this moment are credited now.
+async function remember(db, id, wanted) {
+  let code = CODE.test(wanted) ? wanted : random(6);
   for (let tries = 0; tries < 5; tries++) {
     const made = await db.prepare('INSERT OR IGNORE INTO devices (id, code, created) VALUES (?, ?, ?)')
-      .bind(id, random(6), Date.now()).run();
-    if (made.meta.changes) break; // otherwise the code was taken (or the id raced in): try again
+      .bind(id, code, Date.now()).run();
+    if (made.meta.changes) break; // otherwise the code was taken (or the id raced in): try another
+    code = random(6);
   }
-  return db.prepare('SELECT * FROM devices WHERE id = ?').bind(id).first();
+  const me = await find(db, id);
+  const friends = me.earned ? 0 : Math.min(INVITE_CAP, await brought(db, me.code));
+  if (!friends) return me;
+  await db.prepare('UPDATE devices SET earned = ?, credits = MIN(credits + ?, ?) WHERE id = ? AND earned = 0')
+    .bind(friends, friends, HOLD_MAX, id).run();
+  return find(db, id);
 }
 
 async function total(db) {
@@ -80,47 +102,51 @@ async function total(db) {
   return { km: Math.round(row.km), travellers: row.travellers };
 }
 
-async function view(db, id, extra = {}) {
-  const me = await db.prepare('SELECT * FROM devices WHERE id = ?').bind(id).first();
+// What the browser is told after every call. `me` is null for a browser nothing is stored about.
+async function view(db, me, extra = {}) {
   let giftsLeft = 0;
-  if (me.supporter) {
+  if (me && me.supporter) {
     const given = await db.prepare('SELECT COUNT(*) AS n FROM gifts WHERE giver = ? AND day = ?').bind(me.supporter, today()).first();
     giftsLeft = Math.max(0, GIFTS_PER_DAY - given.n);
   }
   return {
-    code: me.code,
-    free: !me.free_used,
-    credits: me.credits,
-    passUntil: me.pass_until,
-    invited: me.earned,
+    code: me ? me.code : null,
+    free: !me || !me.free_used,
+    credits: me ? me.credits : 0,
+    passUntil: me ? me.pass_until : 0,
+    invited: me ? me.earned : 0,
     inviteCap: INVITE_CAP,
-    waiting: Boolean(me.invited_by) && !me.settled, // came through a friend's link, has not made anything yet
-    supporter: Boolean(me.supporter),
+    waiting: Boolean(me && me.invited_by) && !me.settled, // came through a friend's link, has not made anything yet
+    supporter: Boolean(me && me.supporter),
     giftsLeft,
     total: await total(db),
     ...extra,
   };
 }
 
+// Each action gets `c`: the database, the request body, `c.me` (the stored row, or null) and
+// `c.need()`, which starts remembering this browser if it was not already and returns the row.
 const actions = {
   // Every visit starts here. Takes the friend's code or gift link the visitor arrived with,
   // and the license key if they are a supporter.
-  async hello(db, me, body, env) {
+  async hello(c) {
+    const { db, body, env } = c;
     const extra = {};
     const ref = String(body.ref || '').toUpperCase();
-    if (/^[A-Z2-9]{6}$/.test(ref) && !me.invited_by && ref !== me.code && Date.now() - me.created < JOIN_MS) {
-      const friend = await db.prepare('SELECT id FROM devices WHERE code = ?').bind(ref).first();
-      if (friend) {
-        await db.prepare('UPDATE devices SET invited_by = ? WHERE id = ? AND invited_by IS NULL').bind(ref, me.id).run();
-        extra.joined = true;
-      }
+    const own = c.me ? c.me.code : c.wanted;
+    const fresh = !c.me || (!c.me.invited_by && Date.now() - c.me.created < JOIN_MS);
+    if (CODE.test(ref) && fresh && ref !== own) {
+      const me = await c.need();
+      await db.prepare('UPDATE devices SET invited_by = ? WHERE id = ? AND invited_by IS NULL').bind(ref, me.id).run();
+      extra.joined = true;
     }
     const gift = String(body.gift || '');
     if (/^[A-Z2-9]{12}$/.test(gift)) {
-      const mine = me.supporter || '-';
+      const mine = (c.me && c.me.supporter) || '-';
       const took = await db.prepare('UPDATE gifts SET claimed_by = ? WHERE token = ? AND claimed_by IS NULL AND giver != ?')
-        .bind(me.id, gift, mine).run();
+        .bind(c.id, gift, mine).run();
       if (took.meta.changes) {
+        const me = await c.need();
         await db.prepare('UPDATE devices SET credits = MIN(credits + 1, ?) WHERE id = ?').bind(HOLD_MAX, me.id).run();
         extra.gifted = true;
       } else {
@@ -130,39 +156,48 @@ const actions = {
     const key = String(body.key || '').trim().slice(0, 80);
     if (key) {
       const mark = await fingerprint(key);
-      if (mark !== me.supporter && await paid(key, env)) {
+      if (mark !== (c.me && c.me.supporter) && await paid(key, env)) {
+        const me = await c.need();
         await db.prepare('UPDATE devices SET supporter = ? WHERE id = ?').bind(mark, me.id).run();
       }
-    } else if (me.supporter) {
-      await db.prepare('UPDATE devices SET supporter = NULL WHERE id = ?').bind(me.id).run();
+    } else if (c.me && c.me.supporter) {
+      await db.prepare('UPDATE devices SET supporter = NULL WHERE id = ?').bind(c.me.id).run();
     }
+    // Someone whose link has already brought a friend in gets their pass without having to save first.
+    if (!c.me && CODE.test(c.wanted) && await brought(db, c.wanted)) await c.need();
     return extra;
   },
 
   // The visitor saved a picture or a video: their distance joins the board, and if a friend
   // sent them, this is the moment both get their pass.
-  async made(db, me, body) {
+  async made(c) {
+    const { db, body } = c;
     const km = Math.min(KM_MAX, Math.max(0, Number(body.km) || 0));
-    if (km > 0 && km !== me.km) {
+    if (km <= 0) return {};
+    const me = await c.need();
+    if (km !== me.km) {
       await total(db); // makes sure the running sum exists before it is changed
       await db.batch([
         db.prepare('UPDATE devices SET km = ? WHERE id = ?').bind(km, me.id),
         db.prepare('UPDATE totals SET km = km + ?, travellers = travellers + ? WHERE id = 1').bind(km - me.km, me.km > 0 ? 0 : 1),
       ]);
     }
-    if (!me.invited_by || me.settled || km <= 0) return {};
+    if (!me.invited_by || me.settled) return {};
     const first = await db.prepare('UPDATE devices SET settled = 1, credits = MIN(credits + 1, ?) WHERE id = ? AND settled = 0')
       .bind(HOLD_MAX, me.id).run();
     if (!first.meta.changes) return {};
+    // A friend nothing is stored about yet is credited when they are first remembered.
     await db.prepare('UPDATE devices SET earned = earned + 1, credits = MIN(credits + 1, ?) WHERE code = ? AND earned < ?')
       .bind(HOLD_MAX, me.invited_by, INVITE_CAP).run();
     return { thanked: true };
   },
 
   // May this visitor record a video now? Spends the free one, then a pass, when needed.
-  async video(db, me) {
+  async video(c) {
+    const { db } = c;
     const now = Date.now();
-    if (me.supporter || me.pass_until > now) return { ok: true };
+    if (c.me && (c.me.supporter || c.me.pass_until > now)) return { ok: true };
+    const me = await c.need();
     const until = now + PASS_MS;
     const free = await db.prepare('UPDATE devices SET free_used = 1, pass_until = ? WHERE id = ? AND free_used = 0').bind(until, me.id).run();
     if (free.meta.changes) return { ok: true };
@@ -171,8 +206,9 @@ const actions = {
   },
 
   // A supporter makes a gift link.
-  async gift(db, me) {
-    if (!me.supporter) return { token: null };
+  async gift(c) {
+    const { db, me } = c;
+    if (!me || !me.supporter) return { token: null };
     const day = today();
     const token = random(12);
     const made = await db.prepare(
@@ -212,9 +248,10 @@ export default {
       const body = await req.json().catch(() => ({}));
       const id = String(body.id || '');
       if (!/^[0-9a-f-]{36}$/.test(id)) return reply({ error: 'bad id' }, 400);
-      const me = await device(db, id);
-      const extra = await actions[name](db, me, body, env);
-      return reply(await view(db, id, extra));
+      const c = { db, env, body, id, wanted: String(body.code || '').toUpperCase(), me: await find(db, id) };
+      c.need = async () => (c.me ||= await remember(db, id, c.wanted));
+      const extra = await actions[name](c);
+      return reply(await view(db, c.me && await find(db, id), extra));
     } catch (err) {
       ready = null;
       return reply({ error: 'failed' }, 500);

@@ -41,6 +41,19 @@ function deviceId() {
   return id;
 }
 
+// The invite code is made up here, so a link can carry it before the service has stored
+// anything about this browser. The service may answer with a different one if it was taken.
+const CODE_KEY = 'travel-year:code';
+function myCode() {
+  let code = localStorage.getItem(CODE_KEY);
+  if (!/^[A-Z2-9]{6}$/.test(code || '')) {
+    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    code = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => letters[b % letters.length]).join('');
+    localStorage.setItem(CODE_KEY, code);
+  }
+  return code;
+}
+
 export let club = null; // the service's latest answer, or null before the first one
 const listeners = [];
 export const onClub = (fn) => listeners.push(fn);
@@ -51,10 +64,11 @@ async function ask(name, body = {}) {
     const res = await fetch(`${API}/${name}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: deviceId(), ...body }),
+      body: JSON.stringify({ id: deviceId(), code: myCode(), ...body }),
     });
     if (!res.ok) return null;
     club = await res.json();
+    if (club.code) localStorage.setItem(CODE_KEY, club.code);
     for (const fn of listeners) fn(club);
     return club;
   } catch {
@@ -81,6 +95,6 @@ export async function newGift() {
   return answer ? answer.token : null;
 }
 // What to add to a link so the service knows who sent the visitor.
-export const inviteParam = () => (club ? club.code : '');
+export const inviteParam = () => (clubOn ? (club && club.code) || myCode() : '');
 // Does the next video cost something the visitor may not have?
 export const videoOpen = () => !club || club.supporter || club.passUntil > Date.now();
