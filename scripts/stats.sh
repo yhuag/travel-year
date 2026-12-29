@@ -4,13 +4,22 @@
 #   npm run stats
 cd "$(dirname "$0")/.." || exit 1
 q() {
-  out=$(npx wrangler d1 execute travel-year --remote --config api/wrangler.toml --command "$1" 2>&1)
-  table=$(printf '%s\n' "$out" | sed -n '/^┌/,/^└/p')
-  if [ -n "$table" ]; then printf '%s\n' "$table"
-  elif printf '%s' "$out" | grep -q "daily row read limit\|code: 7500"; then echo "  (the database is over today's free allowance; it opens again at 08:00 Taiwan time)"
-  elif printf '%s' "$out" | grep -qi "error"; then printf '%s\n' "$out" | grep -i "error\|✘" | head -3 | sed 's/^/  /'
-  else echo "  (nothing yet)"
-  fi
+  out=$(npx wrangler d1 execute travel-year --remote --config api/wrangler.toml --json --command "$1" 2>&1)
+  if printf '%s' "$out" | grep -q "daily row read limit"; then echo "  (the database is over its allowance for now)"; return; fi
+  printf '%s' "$out" | python3 -c '
+import sys, json
+t = sys.stdin.read()
+try:
+    rows = json.loads(t[t.index("["):])[0]["results"]
+except Exception:
+    print("  could not read the answer:", " ".join(t.split())[:200]); sys.exit()
+if not rows: print("  (nothing yet)"); sys.exit()
+cols = list(rows[0])
+cell = lambda v: "" if v is None else str(v)
+wide = [max(len(c), *(len(cell(r[c])) for r in rows)) for c in cols]
+print("  " + "  ".join(c.ljust(w) for c, w in zip(cols, wide)))
+for r in rows: print("  " + "  ".join(cell(r[c]).ljust(w) for c, w in zip(cols, wide)))
+'
 }
 echo "Steps (browsers per day, UTC days; each browser counts once a day per step)"
 q "SELECT step, SUM(CASE WHEN day = date('now') THEN n ELSE 0 END) AS today, SUM(CASE WHEN day = date('now','-1 day') THEN n ELSE 0 END) AS yesterday, SUM(n) AS all_time FROM steps GROUP BY step ORDER BY all_time DESC"
