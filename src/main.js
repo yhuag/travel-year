@@ -274,10 +274,12 @@ function choose(i) {
   renderResults();
   search.focus();
 }
+let missTimer = 0;
 function lookUp() {
   bulk = splitItinerary(search.value).length > 1 ? parseItinerary(search.value) : null;
   found = bulk ? [] : searchCities(search.value);
-  if (!bulk && !found.length && search.value.trim().length >= 2) step('search_miss');
+  clearTimeout(missTimer); // count a miss only once typing has settled: input methods pass through unmatched text
+  if (!bulk && !found.length && search.value.trim().length >= 2) missTimer = setTimeout(() => step('search_miss'), 2500);
   active = 0;
   renderResults();
 }
@@ -485,6 +487,7 @@ function openPay() {
   $('payGo').hidden = !STORE_SETUP.checkout;
   $('paySoon').hidden = Boolean(STORE_SETUP.checkout);
   if (STORE_SETUP.checkout) $('payGo').href = STORE_SETUP.checkout;
+  $('payGo').onclick = () => step('pay_go');
   $('payNote').textContent = '';
   paySheet.hidden = false;
 }
