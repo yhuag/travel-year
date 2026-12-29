@@ -404,7 +404,7 @@ const sheet = $('saveSheet');
 let held = null; // { blob, name, url }
 function closeSheet() {
   sheet.hidden = true;
-  if (opinionDue) askOpinion();
+  if (spreadDue) offerLink();
   $('savePreview').replaceChildren();
   if (held) URL.revokeObjectURL(held.url);
   held = null;
@@ -573,18 +573,43 @@ $('giftMake').addEventListener('click', async () => {
 // A saved picture or video counts the trip on the board, and settles a friend's invite.
 async function saved(kind) {
   step(kind);
-  setTimeout(askOpinion, 1500);
+  setTimeout(offerLink, 1500);
   const answer = await made(timeline.stats.km);
   if (answer && answer.thanked) say(t('thanked'));
 }
 
-// ---- one question, once, right after the first save: did it turn out well?
+// ---- right after a save, the moment people post it: hand them their link to post with it
+let spreadDue = false;
+function offerLink() {
+  if (recording) return;
+  if (!sheet.hidden) { spreadDue = true; return; } // on a phone, wait until the saved picture is put away
+  spreadDue = false;
+  step('spread_shown');
+  $('opinion').hidden = true;
+  $('spreadQ').textContent = t('spreadQ');
+  $('spreadWhy').textContent = t(clubOn ? 'spreadWhy' : 'spreadWhyPlain');
+  $('spreadCopy').hidden = false;
+  $('spreadCopy').lastChild.textContent = t('spreadCopy');
+  $('spreadSkip').textContent = t('spreadSkip');
+  $('spread').hidden = false;
+}
+$('spreadCopy').append(document.createElement('span'));
+$('spreadSkip').addEventListener('click', () => { $('spread').hidden = true; setTimeout(askOpinion, 900); });
+$('spreadCopy').addEventListener('click', async () => {
+  step('spread_copy'); step('share');
+  try { await navigator.clipboard.writeText(shareLink()); }
+  catch { $('spread').hidden = true; return copy(shareLink(), t('copied')); }
+  $('spreadQ').textContent = t('spreadDone');
+  $('spreadWhy').textContent = t('spreadHow');
+  $('spreadCopy').hidden = true;
+  $('spreadSkip').textContent = t('spreadOk');
+});
+
+// ---- one question, once, after the first save: did it turn out well?
 const OPINION_KEY = 'travel-year:asked';
-let opinionDue = false;
 function askOpinion() {
   if (!clubOn || localStorage.getItem(OPINION_KEY) || recording) return;
-  if (!sheet.hidden) { opinionDue = true; return; } // on a phone, wait until the saved picture is put away
-  opinionDue = false;
+  if (!sheet.hidden || !$('spread').hidden) return;
   localStorage.setItem(OPINION_KEY, '1');
   step('asked');
   $('opinionPick').hidden = false;
