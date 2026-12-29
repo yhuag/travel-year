@@ -82,7 +82,7 @@ export function step(name) {
   try { localStorage.setItem(STEP_KEY, JSON.stringify(kept)); } catch { /* private mode: count it anyway */ }
   queue.push(name);
   clearTimeout(flushTimer);
-  flushTimer = setTimeout(flushSteps, 6000);
+  flushTimer = setTimeout(flushSteps, 20000); // leaving the page sends them sooner
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSteps(); });
 // A sentence the visitor chose to send about what was missing. No id goes with it.
@@ -100,7 +100,7 @@ async function ask(name, body = {}) {
   try {
     const res = await fetch(`${API}/${name}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain' }, // a "simple" request: the browser skips the extra preflight call
       body: JSON.stringify({ id: deviceId(), code: myCode(), ...body, steps: takeSteps() }),
     });
     if (!res.ok) return null;

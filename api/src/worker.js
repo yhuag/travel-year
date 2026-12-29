@@ -76,9 +76,11 @@ async function paid(key, env) {
   }
 }
 
-// Step counts are added up in memory and written a batch at a time, so a busy hour costs a
-// handful of writes rather than one per visitor. Counts still waiting when this instance is
+// Step counts are added up in memory and written every few minutes, so a busy day costs a few
+// thousand writes however many people come, rather than several per visitor. Counts still waiting when this instance is
 // retired are lost, so the numbers run slightly low; they are for proportions, not accounting.
+const FLUSH_MS = 5 * 60 * 1000;
+const FLUSH_AT = 2000;
 let tally = new Map();
 let waiting = 0;
 let since = Date.now();
@@ -93,7 +95,7 @@ function count(steps) {
   }
 }
 function flush(db, ctx) {
-  if (!waiting || (waiting < 25 && Date.now() - since < 20000)) return;
+  if (!waiting || (waiting < FLUSH_AT && Date.now() - since < FLUSH_MS)) return;
   const batch = tally;
   tally = new Map(); waiting = 0; since = Date.now();
   const write = db.batch([...batch].map(([key, n]) => {
@@ -285,7 +287,10 @@ export default {
       const body = await req.json().catch(() => ({}));
       count(body.steps);
       flush(db, ctx);
-      if (name === 'step') return reply({ ok: true });
+      if (name === 'step') {
+        if (env.DEV === '1' && body.flush) { since = 0; await flush(db); }
+        return reply({ ok: true });
+      }
       if (name === 'note') {
         const text = String(body.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, NOTE_MAX);
         const day = today();
