@@ -133,6 +133,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   .picker .chips { flex-wrap: nowrap; max-height: none; overflow-x: auto; overflow-y: hidden; padding: 2px 2px 6px; scrollbar-width: none; }
   .picker .chips::-webkit-scrollbar { display: none; }
   .picker .chips button { flex: none; height: 40px; padding: 0 16px; font-size: 15px; }
+  .picker.first .chips { flex-wrap: wrap; max-height: 96px; overflow: hidden; gap: 8px; } /* a newcomer sees two rows of starting points at once */
 
   .stop { grid-template-columns: 30px 1fr auto 40px; min-height: 54px; }
   .stop .leg { padding: 7px 11px; }
@@ -295,3 +296,6 @@ button[data-icon] { display: inline-flex; align-items: center; justify-content: 
 .opinion-row .quiet { margin-left: auto; border-color: transparent; color: var(--sub); font-weight: 500; }
 .opinion-row input { flex: 1; min-width: 0; height: 40px; }
 @media (max-width: 760px) { .opinion { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+
+/* until the first city is added, the starting points are the loudest thing in the panel */
+.picker.first .chips button { border-color: color-mix(in srgb, var(--route) 45%, var(--line)); color: var(--route); font-weight: 600; }

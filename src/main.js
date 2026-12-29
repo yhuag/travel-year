@@ -217,12 +217,13 @@ $('clear').addEventListener('click', () => { delete state.sample; state.stops = 
 // ---------------------------------------------------------------- one-tap cities
 
 const picker = $('picker');
-let region = quickPicks[0].region;
+let region = lang === 'zh' ? quickPicks[0].region : '美洲'; // English visitors mostly start from the Americas
 function renderPicker() {
   const mine = []; // cities already in the trip, for quick returns home
   for (const s of state.stops) if (!mine.some((c) => c.name === s.name && c.cc === s.cc)) mine.push(s);
-  const groups = [...(mine.length ? [{ region: 'mine', cities: mine.slice(0, 12) }] : []), ...quickPicks];
+  const groups = [...(mine.length && !state.sample ? [{ region: 'mine', cities: mine.slice(0, 12) }] : []), ...quickPicks];
   const open = groups.find((g) => g.region === region) || groups[0];
+  picker.classList.toggle('first', !!state.sample);
   picker.innerHTML = `<div class="tabs" role="tablist">${groups.map((g) =>
     `<button type="button" role="tab" data-region="${g.region}" aria-selected="${g === open}">${g.region === 'mine' ? t('mine') : t(`region.${g.region}`)}</button>`).join('')}</div>
     <div class="chips">${open.cities.map((c, i) =>
@@ -548,7 +549,7 @@ function renderClub() {
     const [goal, key] = total.km < MOON_KM ? [MOON_KM, 'boardMoon'] : [SUN_KM, 'boardSun'];
     const share = (total.km / goal) * 100;
     const laps = total.km / ROUND_KM;
-    $('boardText').textContent = t('board', { n: nf.format(total.travellers), km: nf.format(total.km), laps: laps < 10 ? laps.toFixed(1) : nf.format(Math.round(laps)) });
+    $('boardText').textContent = t(total.travellers === 1 ? 'boardOne' : 'board', { n: nf.format(total.travellers), km: nf.format(total.km), laps: laps < 10 ? laps.toFixed(1) : nf.format(Math.round(laps)) });
     $('boardNext').textContent = t(key, { pct: share < 10 ? share.toFixed(1) : Math.round(share) });
     $('boardBar').style.width = `${Math.max(2, Math.min(100, share))}%`;
   }

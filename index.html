@@ -31,11 +31,6 @@
           <p data-t="intro">照順序加入今年去過的城市就好，不用填日期。可以點城市、點地球，或貼上整串行程。</p>
         </header>
 
-        <div class="who">
-          <label><span data-t="name">我的名字</span><input id="name" type="text" data-t-placeholder="namePlaceholder" placeholder="顯示在圖上的名字" maxlength="28" /></label>
-          <label><span data-t="year">年份</span><input id="year" type="text" inputmode="numeric" maxlength="4" /></label>
-        </div>
-
         <p id="guide" class="guide" data-t="guide" hidden>先加入你今年出發的城市，下面的範例會自動換掉。</p>
         <div class="search">
           <input id="search" type="text" role="combobox" aria-expanded="false" aria-controls="results"
@@ -53,6 +48,11 @@
         <div class="list-actions">
           <button id="home" type="button" data-t="home">回到出發地</button>
           <button id="clear" type="button" data-t="clear">清空行程</button>
+        </div>
+
+        <div class="who">
+          <label><span data-t="name">我的名字</span><input id="name" type="text" data-t-placeholder="namePlaceholder" placeholder="顯示在圖上的名字" maxlength="28" /></label>
+          <label><span data-t="year">年份</span><input id="year" type="text" inputmode="numeric" maxlength="4" /></label>
         </div>
 
         <footer class="output">
