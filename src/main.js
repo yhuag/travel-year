@@ -219,20 +219,36 @@ $('clear').addEventListener('click', () => { delete state.sample; state.stops = 
 
 const picker = $('picker');
 let region = lang === 'zh' ? quickPicks[0].region : '美洲'; // English visitors mostly start from the Americas
+let home = null, homeRegion = null, tabChosen = false; // the city nearest the visitor leads its region's buttons
+function setHome([lon, lat]) {
+  if (home || !state.sample) return; // only for someone who has not started yet
+  home = nearestCity(lon, lat, 3);
+  if (!home) return;
+  const reach = (g) => Math.min(...g.cities.map((c) => Math.hypot(c.lat - home.lat, ((c.lon - home.lon + 540) % 360) - 180)));
+  homeRegion = quickPicks.reduce((a, b) => (reach(b) < reach(a) ? b : a)).region;
+  if (!tabChosen) region = homeRegion;
+  step('near_shown');
+  renderPicker();
+}
 function renderPicker() {
   const mine = []; // cities already in the trip, for quick returns home
   for (const s of state.stops) if (!mine.some((c) => c.name === s.name && c.cc === s.cc)) mine.push(s);
   const groups = [...(mine.length && !state.sample ? [{ region: 'mine', cities: mine.slice(0, 12) }] : []), ...quickPicks];
   const open = groups.find((g) => g.region === region) || groups[0];
+  const cities = home && open.region === homeRegion ? [home, ...open.cities.filter((c) => c !== home)] : open.cities;
   picker.classList.toggle('first', !!state.sample);
   picker.innerHTML = `<div class="tabs" role="tablist">${groups.map((g) =>
     `<button type="button" role="tab" data-region="${g.region}" aria-selected="${g === open}">${g.region === 'mine' ? t('mine') : t(`region.${g.region}`)}</button>`).join('')}</div>
-    <div class="chips">${open.cities.map((c, i) =>
+    <div class="chips">${cities.map((c, i) =>
     `<button type="button" data-city="${i}" title="${esc(c.name)}">${esc(cityName(c))}</button>`).join('')}</div>`;
   picker.onclick = (e) => {
     const tab = e.target.closest('[data-region]'), chip = e.target.closest('[data-city]');
-    if (tab) { region = tab.dataset.region; renderPicker(); }
-    else if (chip) addOne(open.cities[+chip.dataset.city]);
+    if (tab) { region = tab.dataset.region; tabChosen = true; renderPicker(); }
+    else if (chip) {
+      const c = cities[+chip.dataset.city];
+      if (c === home && state.sample) step('near_pick');
+      addOne(c);
+    }
   };
 }
 
@@ -647,6 +663,7 @@ if (clubOn) {
   step('visit'); step(cameByLink ? 'via_link' : 'via_bare'); step(lang); step(PHONE ? 'phone' : 'desktop'); // ride along with the hello below
   hello(supporterKey()).then((answer) => {
     if (!answer) return;
+    if (answer.near) setHome(answer.near);
     document.querySelector('.credits').innerHTML = t('creditsClub');
     if (answer.gifted) say(t('gifted'));
     else if (answer.giftGone) say(t('giftGone'));

@@ -47,7 +47,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS notes_by_day ON notes (day)`,
 ];
 const STEPS = new Set(['visit', 'zh', 'en', 'phone', 'desktop', 'city1', 'city3', 'play', 'watched', 'image', 'video',
-  'share', 'search_miss', 'club_open', 'pay_open', 'pay_go', 'spread_shown', 'spread_copy', 'via_link', 'via_bare', 'unlocked', 'asked', 'like', 'meh']);
+  'share', 'search_miss', 'club_open', 'pay_open', 'pay_go', 'spread_shown', 'spread_copy', 'via_link', 'via_bare', 'near_shown', 'near_pick', 'unlocked', 'asked', 'like', 'meh']);
 const NOTES_PER_DAY = 300;
 const NOTE_MAX = 200;
 const CODE = /^[A-Z2-9]{6}$/;
@@ -306,6 +306,12 @@ export default {
       const c = { db, env, body, id, wanted: String(body.code || '').toUpperCase(), me: await find(db, id) };
       c.need = async () => (c.me ||= await remember(db, id, c.wanted));
       const extra = await actions[name](c);
+      if (name === 'hello') {
+        // Roughly where the visit comes from, so the site can offer the nearest city first.
+        // Used for this answer only: never stored, never logged.
+        const lat = Number(req.cf && req.cf.latitude), lon = Number(req.cf && req.cf.longitude);
+        if (Number.isFinite(lat) && Number.isFinite(lon)) extra.near = [Math.round(lon * 10) / 10, Math.round(lat * 10) / 10];
+      }
       return reply(await view(db, c.me && await find(db, id), extra));
     } catch (err) {
       ready = null;
