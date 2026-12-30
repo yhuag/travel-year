@@ -705,7 +705,8 @@ if (clubOn) {
     search.addEventListener('focus', () => step('fresh_search'), { once: true });
   }
   if (state.sample || source.startsWith('s_')) step(source); // a tagged link counts even when it carries a trip
-  step(cameByLink ? 'via_link' : 'via_bare'); step(lang); step(PHONE ? 'phone' : 'desktop'); // ride along with the hello below
+  step(`bl_${(navigator.language || 'xx').toLowerCase().split('-').slice(0, 2).join('-')}`);
+step(cameByLink ? 'via_link' : 'via_bare'); step(lang); step(PHONE ? 'phone' : 'desktop'); // ride along with the hello below
   hello(supporterKey()).then((answer) => {
     if (!answer) return;
     if (answer.near) setHome(answer.near);
