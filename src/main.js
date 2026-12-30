@@ -213,7 +213,21 @@ function addOne(city) {
 }
 
 $('home').addEventListener('click', () => { delete state.sample; if (state.stops.length) addStop(state.stops[0]); });
-$('clear').addEventListener('click', () => { delete state.sample; state.stops = []; commit(); });
+// Clearing throws away everything the visitor built, so it comes with a way back.
+$('clear').addEventListener('click', () => {
+  const kept = state.stops, wasSample = state.sample;
+  delete state.sample; state.stops = []; commit();
+  if (kept.length < 2 || wasSample) return;
+  say(t('cleared'), 8000, {
+    label: t('undo'),
+    run() { if (!state.stops.length) { state.stops = kept; commit(); } say(''); },
+  });
+});
+// Escape puts away whichever window is open.
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  for (const id of ['paySheet', 'clubSheet', 'opinion', 'spread']) { const el = $(id); if (el && !el.hidden) { el.hidden = true; return; } }
+});
 
 // ---------------------------------------------------------------- one-tap cities
 
@@ -331,7 +345,7 @@ search.addEventListener('focus', renderResults);
 $('name').value = state.name;
 $('year').value = state.year;
 $('name').addEventListener('input', (e) => { state.name = e.target.value; commit({ keepView: true }); });
-$('year').addEventListener('input', (e) => { state.year = e.target.value; commit({ keepView: true }); });
+$('year').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, ''); state.year = e.target.value; commit({ keepView: true }); });
 
 document.querySelectorAll('[data-format]').forEach((b) => b.addEventListener('click', () => { state.format = b.dataset.format; commit({ keepView: true }); }));
 $('swatches').innerHTML = Object.keys(ROUTES).map((k) =>

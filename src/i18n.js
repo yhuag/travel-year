@@ -79,6 +79,7 @@ const TEXT = {
   added: ['已加入 {name}', 'Added {name}'],
   addedFirst: ['已加入 {name}，範例已清掉。接著加入下一站。', 'Added {name}. The sample is cleared; add your next stop.'],
   undo: ['復原', 'Undo'],
+  cleared: ['行程已清除', 'Trip cleared'],
   spreadQ: ['貼到限動時，附上你的連結', 'Posting it? Add your link'],
   spreadWhy: ['朋友點了就能做自己的一張。每有一位做出第一張圖，你多 1 次影片下載。', 'Friends who tap it can make their own. Each one who makes a first picture earns you 1 video download.'],
   spreadWhyPlain: ['朋友點了就能看到這趟行程，也能做自己的一張。', 'Friends who tap it see this trip and can make their own.'],
