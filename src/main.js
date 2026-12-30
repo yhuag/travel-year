@@ -393,8 +393,10 @@ function renderControls() {
   note.className = 'badge';
   note.textContent = left;
   $('video').replaceChildren(recording ? t('cancelVideo') : t('video'), ...(left ? [note] : []));
-  $('video').disabled = !hasRoute || (playing && !recording);
-  $('png').disabled = playing;
+  // Both stay available while the animation plays (it plays by itself on every visit);
+  // a picture needs a route to be worth downloading, and the canvas is busy while a video records.
+  $('video').disabled = !hasRoute;
+  $('png').disabled = !hasRoute || recording;
   $('home').disabled = state.stops.length < 2;
   $('clear').disabled = !state.stops.length;
 }
@@ -734,12 +736,14 @@ step(cameByLink ? 'via_link' : 'via_bare'); step(lang); step(PHONE ? 'phone' : '
 
 $('png').addEventListener('click', async () => {
   step('tap_image'); // asked for it, whether or not the file then reaches them
+  if (playing) stop(); // the picture is the finished poster, not a frame from the middle
   paint();
   hand(await makeImage(canvas), fileName('png'), t('imageSaved'));
   saved('image');
 });
 $('video').addEventListener('click', async () => {
   if (recording) return stop();
+  if (playing) stop(); // the preview makes way for the recording
   step('tap_video');
   if (clubOn && !isSupporter() && !(await mayRecord())) { step('video_blocked'); return openClub(); }
   let recorder;
