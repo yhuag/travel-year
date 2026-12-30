@@ -681,7 +681,8 @@ if (clubOn) {
   document.querySelector('.pay-lead[data-t="payLead"]').textContent = t('payLeadClub');
   onClub(renderClub);
   step('visit'); if (state.sample) step('fresh');
-  if (state.sample || source.startsWith('s_')) step(source); // a tagged link counts even when it carries a trip step(cameByLink ? 'via_link' : 'via_bare'); step(lang); step(PHONE ? 'phone' : 'desktop'); // ride along with the hello below
+  if (state.sample || source.startsWith('s_')) step(source); // a tagged link counts even when it carries a trip
+  step(cameByLink ? 'via_link' : 'via_bare'); step(lang); step(PHONE ? 'phone' : 'desktop'); // ride along with the hello below
   hello(supporterKey()).then((answer) => {
     if (!answer) return;
     if (answer.near) setHome(answer.near);
