@@ -11,6 +11,7 @@ import { STORE_SETUP, supporterOffered, isSupporter, signature, setSignature, un
 import { cameByLink, source, clubOn, club, onClub, hello, made, mayRecord, newGift, inviteParam, videoOpen, step, sendNote } from './club.js';
 
 import { captionLine } from './caption.js';
+const MARK_TRY = /^localhost$/.test(location.hostname) ? new URLSearchParams(location.search).get('mark') || '' : ''; // local preview only
 const FORMATS = { tall: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
 const STORE = 'travel-year:v1';
 const $ = (id) => document.getElementById(id);
@@ -118,7 +119,7 @@ function paint(t = timeline.still) {
   const [w, h] = FORMATS[state.format];
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const frame = playing ? frameAt(timeline, t) : stillFrame();
-  draw(ctx, w, h, timeline, frame, { ...state, lang, mark: isSupporter() ? signature() : SITE, moving: Boolean(dragFrom?.moved) });
+  draw(ctx, w, h, timeline, frame, { ...state, lang, mark: isSupporter() ? signature() : SITE, markStyle: isSupporter() ? '' : MARK_TRY, moving: Boolean(dragFrom?.moved) });
 }
 
 function tick(now) {
@@ -387,7 +388,7 @@ function renderControls() {
     $(id).disabled = !hasRoute || recording;
   }
   $('stagePlay').hidden = !hasRoute || recording;
-  const left = recording || videoOpen() ? '' : club.free ? t('videoFree') : t('videoLeft', { n: club.credits });
+  const left = recording || videoOpen() ? '' : passLabel();
   const note = document.createElement('span');
   note.className = 'badge';
   note.textContent = left;
@@ -571,6 +572,12 @@ renderSupporter();
 // ---- video downloads, invites, gift passes and the shared board
 const clubSheet = $('clubSheet');
 const MOON_KM = 384400, SUN_KM = 149600000, ROUND_KM = 40075;
+// One wording for video everywhere: the first is free, after that a video pass opens 24 hours.
+const passLabel = () => (club.free ? t('videoFree') : club.credits ? t('videoLeft', { n: club.credits }) : t('videoNone'));
+function passEnds() {
+  const end = new Date(club.passUntil), time = `${end.getHours()}:${String(end.getMinutes()).padStart(2, '0')}`;
+  return `${t(end.getDate() === new Date().getDate() ? 'today' : 'tomorrow')} ${time}`;
+}
 function openClub() {
   step('club_open');
   $('clubTitle').textContent = t(club && !club.free && !club.credits && !videoOpen() ? 'clubOut' : 'clubTitle');
@@ -589,7 +596,7 @@ function renderClub() {
   $('clubOpen').hidden = !club || supporter;
   if (club) {
     $('clubRowSub').textContent = t('clubRowSub', { a: club.invited, cap: club.inviteCap });
-    $('clubRowSide').textContent = videoOpen() ? t('clubOpenDay') : club.free ? t('videoFree') : t('videoLeft', { n: club.credits });
+    $('clubRowSide').textContent = videoOpen() ? t('clubOpenDay', { when: passEnds() }) : passLabel();
   }
   $('giftMake').hidden = !club || !club.supporter;
   if (club) {

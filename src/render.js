@@ -470,7 +470,7 @@ export function globeAt(W, H, fr, x, y) {
   return lonLat([c[0] * z + e[0] * px + n[0] * py, c[1] * z + e[1] * px + n[1] * py, c[2] * z + n[2] * py]);
 }
 
-export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', moving = false, mark = '', color = 'blue', line = 'solid', lang = 'zh' } = {}) {
+export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', moving = false, mark = '', markStyle = '', color = 'blue', line = 'solid', lang = 'zh' } = {}) {
   const T = themed(theme, color);
   const { u, cx, cy, shape } = layout(W, H);
   const R = layout(W, H).R * fr.zoom;
@@ -770,7 +770,7 @@ export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', m
       const tail = next ? next.quip[lang] : zh ? '連北極燕鷗的一生都輸給你' : "Even an Arctic tern's lifetime falls short";
       const square = shape === 'square'; // no room above the stamps there, so it sits under the year
       const room = wide ? 470 * u : square ? 430 * u : W - 2 * m;
-      const y = (square ? m + 192 * u : bottom - (wide ? 476 : 300) * u) + (1 - rise) * 18 * u;
+      const y = (square ? m + 192 * u : bottom - (wide ? 476 : 300) * u) + (1 - rise) * 18 * u - (markStyle === 'b' && !square ? 44 * u : 0);
       const line = (text, yy, color, weight, size) => {
         font(ctx, weight, size);
         const tw = ctx.measureText(text).width;
@@ -781,6 +781,7 @@ export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', m
       ctx.globalAlpha = e; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       line(head, y, T.ink, 650, (square ? 34 : 40) * u);
       line(tail, y + (square ? 36 : 42) * u, T.ink, 500, 26 * u);
+      if (markStyle === 'b' && mark) line(`${zh ? '換你了 → ' : 'Your turn → '}${mark}`, y + (square ? 74 : 86) * u, T.inks[0], 650, 27 * u);
     }
     ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
@@ -811,9 +812,25 @@ export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', m
     });
   }
   if (mark) { // where the picture was made, so people who see it can make their own
+    const ending = fr.out > 0 && s.legs && markStyle;
+    if (ending && markStyle === 'a') { // same corner, but dark and larger once the trip is over
+      ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = T.ink; font(ctx, 650, 30 * u);
+      ctx.fillText(mark, W - 76 * u, H - 26 * u);
+    } else if (ending && markStyle === 'c') { // an outlined tag in stamp ink, centred under the stamps
+      const text = `${lang === 'zh' ? '做你的' : 'MAKE YOURS'}  ·  ${mark}`;
+      font(ctx, 650, 24 * u);
+      const tw = ctx.measureText(text).width, bw = tw + 44 * u, bh = 42 * u, cx = W / 2, cy = H - 36 * u;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.012);
+      ctx.strokeStyle = T.inks[1]; ctx.lineWidth = 2.5 * u;
+      ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 8 * u); ctx.stroke();
+      ctx.fillStyle = T.inks[1]; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, 0, 1 * u); ctx.restore();
+    } else if (!(ending && markStyle === 'b')) {
     ctx.globalAlpha = 0.75; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = T.sub; font(ctx, 500, 22 * u);
     ctx.fillText(mark, W - 76 * u, H - 28 * u);
+    }
     ctx.globalAlpha = 1; ctx.textAlign = 'left';
   }
   ctx.restore();

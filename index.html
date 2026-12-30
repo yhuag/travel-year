@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
     <title>Travel Year：把一整年的旅行畫成一張航線圖</title>
-    <meta name="description" content="點幾個城市，就能得到一段年度航線動畫與海報：國家、城市、航段、里程，還有你在旅行家排行榜上的名次。免費、免註冊。" />
+    <meta name="description" content="點幾個城市，就能得到一段年度航線影片與一張圖片：國家、城市、航段、里程，還有你在旅行家排行榜上的名次。免費、免註冊。" />
     <meta property="og:title" content="Travel Year：把一整年的旅行畫成一張航線圖" />
-    <meta property="og:description" content="點幾個城市，就能得到一段年度航線動畫與海報。免費、免註冊。" />
+    <meta property="og:description" content="點幾個城市，就能得到一段年度航線影片與一張圖片。免費、免註冊。" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_TW" />
     <link rel="alternate" hreflang="zh-Hant" href="https://yhuag.github.io/travel-year/" />
@@ -46,10 +46,10 @@
           <button id="lang" type="button" class="lang" data-t="switchTo" data-t-label="switchLabel">EN</button>
           <p class="mark">Travel Year</p>
           <h1 data-t="heading">我的年度飛行旅程</h1>
-          <p data-t="intro">照順序加入今年去過的城市就好，不用填日期。可以點城市、點地球，或貼上整串行程。</p>
+          <p data-t="intro">加入今年去過的城市，就會畫成一張會動的航線圖。</p>
         </header>
 
-        <p id="guide" class="guide" data-t="guide" hidden>先加入你今年出發的城市，下面的範例會自動換掉。</p>
+        <p id="guide" class="guide" data-t="guide" hidden>你今年從哪裡出發？點一個城市開始。</p>
         <div class="search">
           <input id="search" type="text" role="combobox" aria-expanded="false" aria-controls="results"
                  data-t-label="searchLabel" aria-label="加入城市" data-t-placeholder="searchPlaceholder" placeholder="加入城市，或貼上整串：台北、東京、TPE-NRT" autocomplete="off" />
@@ -61,7 +61,7 @@
         <p class="order-tip" data-t="orderTip">照去的順序排就好，不用填日期。按住一列可以拖曳調整。</p>
 
         <ol id="stops" class="stops" data-t-label="stopsLabel" aria-label="行程順序"></ol>
-        <p id="empty" class="empty" data-t="empty" hidden>還沒有行程。先加入出發的城市，再照順序加入每一站，不用填日期。</p>
+        <p id="empty" class="empty" data-t="empty" hidden>還沒有行程。先加入出發的城市，再照順序加入每個城市，不用填日期。</p>
 
         <div class="list-actions">
           <button id="home" type="button" data-t="home">回到出發地</button>
@@ -75,7 +75,7 @@
 
         <footer class="output">
           <section class="group" aria-labelledby="styleHead">
-            <h2 id="styleHead" data-t="sectionStyle">海報樣式</h2>
+            <h2 id="styleHead" data-t="sectionStyle">圖片樣式</h2>
             <div class="field"><span data-t="rowFormat">比例</span>
               <div class="choice" role="group" data-t-label="formatLabel" aria-label="畫面比例">
                 <button type="button" data-format="tall" data-t="tall">直式</button>
@@ -103,7 +103,7 @@
           <section class="group" aria-labelledby="saveHead">
             <h2 id="saveHead" data-t="sectionSave">看成果、下載與分享</h2>
             <div class="actions">
-              <button id="play" type="button" class="primary" data-icon="play">播放動畫</button>
+              <button id="play" type="button" class="primary" data-icon="play">播放</button>
               <button id="png" type="button" data-icon="image"><span data-t="png">下載圖片</span></button>
               <button id="video" type="button" data-icon="video">下載影片</button>
               <button id="share" type="button" data-icon="link"><span data-t="share">複製連結</span></button>
@@ -111,19 +111,19 @@
             <div class="extras">
               <button id="clubOpen" type="button" class="row" hidden>
                 <span class="row-ico" data-icon="ticket" aria-hidden="true"></span>
-                <span class="row-main"><b data-t="clubRowTitle">影片下載</b><small id="clubRowSub"></small></span>
+                <span class="row-main"><b data-t="clubRowTitle">影片券</b><small id="clubRowSub"></small></span>
                 <span class="row-side" id="clubRowSide"></span>
               </button>
               <button id="support" type="button" class="row" hidden>
                 <span class="row-ico" data-icon="spark" aria-hidden="true"></span>
-                <span class="row-main"><b data-t="supportRowTitle">成為支持者</b><small data-t="supportRowSub">影片無限下載，每天送朋友 5 張影片券</small></span>
+                <span class="row-main"><b data-t="supportRowTitle">成為支持者</b><small data-t="supportRowSub">影片無限下載、不用影片券，每天送朋友 5 張影片券</small></span>
                 <span class="row-side" aria-hidden="true">›</span>
               </button>
               <div id="signField" class="sign" hidden>
-                <p class="unlocked" data-t="supporterOn">Supporter unlocked</p>
-                <label><span data-t="signLabel">Sign the bottom-right corner? (optional)</span><input id="sign" type="text" maxlength="30" data-t-placeholder="signPlaceholder" /></label>
+                <p class="unlocked" data-t="supporterOn">你已是支持者，圖片右下角的網址已拿掉</p>
+                <label><span data-t="signLabel">想在右下角簽上自己的名字嗎？（選填）</span><input id="sign" type="text" maxlength="30" data-t-placeholder="signPlaceholder" /></label>
                 <button id="giftMake" type="button" data-icon="ticket" hidden></button>
-                <p class="keep-key" data-t="keepKey"></p>
+                <p class="keep-key" data-t="keepKey">換裝置或瀏覽器時，再貼一次收據信裡的序號就能用。</p>
               </div>
             </div>
           </section>
@@ -137,7 +137,7 @@
 
       <section class="stage" id="stage">
         <canvas id="canvas" data-t-label="canvasLabel" aria-label="年度航線圖預覽。靜止時可拖曳轉動地球，點一下地球加入該處的城市。"></canvas>
-        <button id="stagePlay" type="button" class="stage-play" data-icon="play">播放動畫</button>
+        <button id="stagePlay" type="button" class="stage-play" data-icon="play">播放</button>
         <div id="hint" class="hint" hidden></div>
       </section>
     </main>
@@ -174,39 +174,39 @@
           <span data-t="inAppSheet">按了沒有反應？App 的內建瀏覽器會擋下載，請點右上角的「⋯」選「在瀏覽器中開啟」。</span>
           <a data-open-chrome data-t="openChrome" href="#" hidden>用 Chrome 開啟</a>
         </p>
-        <button id="saveSupport" type="button" class="quiet" data-t="saveSupport" hidden>Want the site address off your poster? Become a supporter</button>
+        <button id="saveSupport" type="button" class="quiet" data-t="saveSupport" hidden>想拿掉右下角的網址？成為支持者</button>
         <button id="saveClose" type="button" class="quiet" data-t="close">關閉</button>
       </div>
     </div>
     <div class="save-sheet" id="clubSheet" role="dialog" aria-modal="true" aria-labelledby="clubTitle" hidden>
       <div class="save-card">
         <h2 id="clubTitle"></h2>
-        <p class="pay-lead" data-t="clubHow"></p>
+        <p class="pay-lead" data-t="clubHow">朋友用你的連結做出第一張圖片，你們各得 1 張影片券。</p>
         <div class="earned"><span class="dots" id="clubDots" aria-hidden="true"></span><span id="clubCount"></span></div>
-        <button id="clubCopy" type="button" class="primary" data-t="clubCopy"></button>
-        <p class="save-tip" data-t="clubDay"></p>
-        <button id="clubSupport" type="button" data-t="clubSupport"></button>
-        <button id="clubClose" type="button" class="quiet" data-t="close"></button>
+        <button id="clubCopy" type="button" class="primary" data-t="clubCopy">複製我的邀請連結</button>
+        <p class="save-tip" data-t="clubDay">1 張影片券 = 24 小時內影片隨你下載，改了行程也能重新下載。</p>
+        <button id="clubSupport" type="button" data-t="clubSupport">或成為支持者：不用影片券，影片無限下載</button>
+        <button id="clubClose" type="button" class="quiet" data-t="close">關閉</button>
       </div>
     </div>
     <div class="save-sheet" id="paySheet" role="dialog" aria-modal="true" aria-labelledby="payTitle" hidden>
       <form class="save-card" id="payForm">
-        <h2 id="payTitle" data-t="payTitle">Support Travel Year</h2>
-        <p class="pay-lead" data-t="payLead">Travel Year is free and stays free. If you enjoy it, buy me a coffee and you get:</p>
+        <h2 id="payTitle" data-t="payTitle">支持 Travel Year</h2>
+        <p class="pay-lead" data-t="payLead">這個工具免費，也會一直免費。喜歡的話請我喝杯咖啡，你會得到：</p>
         <ul class="pay-list">
-          <li id="payItemClub" data-t="payItemClub" hidden></li>
-          <li data-t="payItem1">No site address on your poster and video</li>
-          <li data-t="payItem2">Or your own signature there, like @yourhandle</li>
-          <li data-t="payItem3">Supporter styles as they are added</li>
+          <li id="payItemClub" data-t="payItemClub" hidden>影片無限下載，不用影片券；每天還有 5 張影片券可以送朋友</li>
+          <li data-t="payItem1">拿掉圖片和影片右下角的網址</li>
+          <li data-t="payItem2">或在那裡簽上自己的名字，例如 @yourname</li>
+          <li data-t="payItem3">之後新增的支持者樣式</li>
         </ul>
-        <p class="save-tip" id="payPrice" data-t="payPrice"></p>
-        <a id="payGo" class="button primary" href="#" target="_blank" rel="noopener" data-t="payGo" hidden>Continue to checkout</a>
-        <p class="save-tip" id="paySoon" data-t="paySoon" hidden>Checkout is not open yet. Coming soon.</p>
-        <label class="pay-code"><span data-t="payCode">Already paid? Paste your license key</span><input id="payCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
-        <button id="payUnlock" type="submit" data-t="payUnlock">Unlock</button>
+        <p class="save-tip" id="payPrice" data-t="payPrice">自由定價，最低 US$2。一次付清，之後每一年都能用。</p>
+        <a id="payGo" class="button primary" href="#" target="_blank" rel="noopener" data-t="payGo" hidden>前往付款</a>
+        <p class="save-tip" id="paySoon" data-t="paySoon" hidden>付款頁面還在準備中，很快開放。</p>
+        <label class="pay-code"><span data-t="payCode">已經付款了？貼上收據裡的序號（License key）</span><input id="payCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
+        <button id="payUnlock" type="submit" data-t="payUnlock">解鎖</button>
         <p class="save-tip" data-t-html="payFind"></p>
         <p class="save-tip" id="payNote" role="status"></p>
-        <button id="payClose" type="button" class="quiet" data-t="close">Close</button>
+        <button id="payClose" type="button" class="quiet" data-t="close">關閉</button>
       </form>
     </div>
   </body>
