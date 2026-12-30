@@ -590,6 +590,7 @@ $('giftMake').addEventListener('click', async () => {
 // A saved picture or video counts the trip on the board, and settles a friend's invite.
 async function saved(kind) {
   step(kind);
+  if (source.startsWith('s_')) step(`${source}_save`);
   setTimeout(offerLink, 1500);
   const answer = await made(timeline.stats.km);
   if (answer && answer.thanked) say(t('thanked'));
@@ -660,7 +661,8 @@ if (clubOn) {
   $('payItemClub').hidden = false;
   document.querySelector('.pay-lead[data-t="payLead"]').textContent = t('payLeadClub');
   onClub(renderClub);
-  step('visit'); if (state.sample) { step('fresh'); step(source); } step(cameByLink ? 'via_link' : 'via_bare'); step(lang); step(PHONE ? 'phone' : 'desktop'); // ride along with the hello below
+  step('visit'); if (state.sample) step('fresh');
+  if (state.sample || source.startsWith('s_')) step(source); // a tagged link counts even when it carries a trip step(cameByLink ? 'via_link' : 'via_bare'); step(lang); step(PHONE ? 'phone' : 'desktop'); // ride along with the hello below
   hello(supporterKey()).then((answer) => {
     if (!answer) return;
     if (answer.near) setHome(answer.near);
