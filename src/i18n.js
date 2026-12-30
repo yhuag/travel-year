@@ -59,6 +59,7 @@ const TEXT = {
   videoReady: ['影片做好了', 'Your video is ready'],
   imageReadyNote: ['圖片做好了，請在跳出的視窗按儲存', 'Your image is ready. Save it from the window that opened.'],
   videoReadyNote: ['影片做好了，請在跳出的視窗按儲存', 'Your video is ready. Save it from the window that opened.'],
+  shareCarries: ['分享時會附上一句話和你的連結，朋友點了就能做自己的。文字也會複製起來，貼文沒帶上時直接貼上。', 'Sharing adds a line and your link, so friends can tap and make their own. The words are copied too, in case the app drops them.'],
   saveShare: ['儲存或分享', 'Save or share'],
   saveFile: ['下載檔案', 'Download file'],
   holdToSave: ['也可以長按上面的圖片來儲存。', 'You can also press and hold the image to save it.'],

@@ -10,6 +10,7 @@ import { lang, setLang, t, listJoin, cityName, translatePage } from './i18n.js';
 import { STORE_SETUP, supporterOffered, isSupporter, signature, setSignature, unlock, supporterKey } from './supporter.js';
 import { cameByLink, source, clubOn, club, onClub, hello, made, mayRecord, newGift, inviteParam, videoOpen, step, sendNote } from './club.js';
 
+import { captionLine } from './caption.js';
 const FORMATS = { tall: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
 const STORE = 'travel-year:v1';
 const $ = (id) => document.getElementById(id);
@@ -40,6 +41,8 @@ function shareLink() {
   // English links go through /en/, whose preview card is in English; the page itself is the same.
   return `${location.origin}${location.pathname.replace(/index\.html$/, '')}${lang === 'en' ? 'en/' : ''}#${q}`;
 }
+// What goes out with a shared picture or video: the year in one line, and the link to tap.
+const caption = () => `${captionLine(timeline.stats, state.year, lang)}\n${shareLink()}`;
 function fromLink() {
   // The trip rides in the #fragment; the "open in Chrome" hand-off has to use ?query instead.
   const inHash = new URLSearchParams(location.hash.slice(1));
@@ -452,7 +455,7 @@ function hand(blob, name, done) {
   else view.alt = t('posterAlt');
   $('savePreview').replaceChildren(view);
   $('saveTitle').textContent = t(video ? 'videoReady' : 'imageReady');
-  $('saveTip').textContent = video ? '' : t('holdToSave');
+  $('saveTip').textContent = (video ? '' : `${t('holdToSave')} `) + (timeline.legs.length ? t('shareCarries') : '');
   const file = new File([blob], name, { type: blob.type });
   $('saveShare').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
   Object.assign($('saveFile'), { href: held.url, download: name });
@@ -462,7 +465,12 @@ function hand(blob, name, done) {
 $('saveShare').addEventListener('click', async () => {
   if (!held) return;
   try {
-    await navigator.share({ files: [new File([held.blob], held.name, { type: held.blob.type })] });
+    const files = [new File([held.blob], held.name, { type: held.blob.type })];
+    const text = timeline.legs.length ? caption() : '';
+    const withText = text && navigator.canShare({ files, text });
+    if (text) navigator.clipboard?.writeText(text).catch(() => {}); // some apps keep the file and drop the words
+    if (withText) step('share_text');
+    await navigator.share(withText ? { files, text } : { files });
   } catch (err) {
     if (err.name !== 'AbortError') $('saveTip').textContent = t('shareBlocked');
   }
