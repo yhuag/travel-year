@@ -23,6 +23,8 @@ for r in rows: print("  " + "  ".join(cell(r[c]).ljust(w) for c, w in zip(cols, 
 }
 echo "Steps (browsers per day, UTC days; each browser counts once a day per step)"
 q "SELECT step, SUM(CASE WHEN day = date('now') THEN n ELSE 0 END) AS today, SUM(CASE WHEN day = date('now','-1 day') THEN n ELSE 0 END) AS yesterday, SUM(n) AS all_time FROM steps GROUP BY step ORDER BY all_time DESC"
+echo "Tagged links (?s=tag): browsers that arrived, added a first city, saved; all time"
+q "SELECT REPLACE(REPLACE(step, '_city1', ''), '_save', '') AS tag, SUM(CASE WHEN step NOT LIKE '%\_city1' ESCAPE '\\' AND step NOT LIKE '%\_save' ESCAPE '\\' THEN n ELSE 0 END) AS arrived, SUM(CASE WHEN step LIKE '%\_city1' ESCAPE '\\' THEN n ELSE 0 END) AS first_city, SUM(CASE WHEN step LIKE '%\_save' ESCAPE '\\' THEN n ELSE 0 END) AS saved FROM steps WHERE step LIKE 's\_%' ESCAPE '\\' OR step LIKE 'from\_%' ESCAPE '\\' GROUP BY tag ORDER BY arrived DESC"
 echo "Stored about browsers that did something"
 q "SELECT COUNT(*) AS remembered, SUM(km > 0) AS saved_a_trip, SUM(free_used) AS used_free_video, SUM(supporter IS NOT NULL) AS supporters, SUM(invited_by IS NOT NULL) AS came_by_invite, SUM(settled) AS invites_that_counted FROM devices"
 echo "Distance board"
