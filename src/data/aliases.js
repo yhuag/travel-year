@@ -1,6 +1,9 @@
 // "Name|CC" (as in cities.json) -> [中文名, optional English display name]
 // Lets people search in Chinese and fixes a few local-language names.
 export default {
+  // 奧克蘭 means the one in New Zealand; the Californian Oakland keeps its own older name
+  'Oakland|US': ['!屋崙'], 'Nur-Sultan|KZ': ['阿斯塔納', 'Astana'], 'Hurghada|EG': ['赫爾格達 赫加達 洪加達'], 'Luang Prabang|LA': ['龍坡邦 琅勃拉邦'], 'Vientiane|LA': ['永珍 萬象'],
+  'İzmir|TR': ['伊茲密爾 伊士麥', 'Izmir'], 'Luxor|EG': ['路克索 盧克索 樂蜀'], 'Luzern|CH': ['琉森 盧森', 'Lucerne'],
   'Taipei|TW': ['台北 臺北'], 'Kaohsiung|TW': ['高雄'], 'Taichung|TW': ['台中 臺中'], 'Tainan|TW': ['台南 臺南'],
   'Hsinchu|TW': ['新竹'], 'Keelung|TW': ['基隆'], 'Hualien City|TW': ['花蓮', 'Hualien'],
   'Tokyo|JP': ['東京'], 'Osaka|JP': ['大阪'], 'Kyoto|JP': ['京都'], 'Sapporo|JP': ['札幌'], 'Fukuoka|JP': ['福岡'],

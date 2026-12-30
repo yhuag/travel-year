@@ -16,8 +16,10 @@ export const countryEn = (cc) => safe(enRegion, cc);
 const byKey = new Map();
 const index = rows.map(([name, cc, lat, lon, pop, zhName = '']) => {
   // hand-written aliases win over the Wikidata name and may list several spellings
-  const [aliasZh = '', en] = aliases[`${name}|${cc}`] || [];
-  const zhWords = [...new Set([...aliasZh.split(' '), zhName].filter(Boolean).map(norm))];
+  // a leading "!" drops the Wikidata name, for a city that shares it with a better-known one
+  const [rawZh = '', en] = aliases[`${name}|${cc}`] || [];
+  const aliasZh = rawZh.replace(/^!/, '');
+  const zhWords = [...new Set([...aliasZh.split(' '), rawZh.startsWith('!') ? '' : zhName].filter(Boolean).map(norm))];
   const display = en || name;
   const entry = {
     city: { name: display, zh: zhWords[0] || '', cc, lat, lon },
