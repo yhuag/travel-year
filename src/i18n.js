@@ -48,6 +48,7 @@ const TEXT = {
   play: ['播放', 'Play'],
   stop: ['停止', 'Stop'],
   png: ['下載圖片', 'Download picture'],
+  afterEdit: ['繼續編輯', 'Keep editing'],
   video: ['下載影片', 'Download video'],
   cancelVideo: ['取消錄製', 'Cancel recording'],
   share: ['複製連結', 'Copy link'],

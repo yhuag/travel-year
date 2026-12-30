@@ -55,8 +55,35 @@ export function searchCities(query, limit = 8) {
     // rows are sorted by population, so i breaks ties in favour of bigger cities
     hits.push([score, i]);
   }
+  // Nothing matched: forgive one slip of the finger ("tokyoo", "pairs", "londn"), two in a long name.
+  if (!hits.length && /^[a-z' -]{4,}$/.test(q)) {
+    const slips = q.length >= 8 ? 2 : 1;
+    for (let i = 0; i < index.length; i++) {
+      let best = 9;
+      for (const k of index[i].keys) if (Math.abs(k.length - q.length) <= slips) best = Math.min(best, typos(q, k, slips));
+      if (best <= slips) hits.push([best, i]);
+    }
+  }
   hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return hits.slice(0, limit).map(([, i]) => index[i].city);
+}
+// How many slips apart two words are (a letter added, dropped, changed, or two swapped); anything over `max` returns max + 1.
+function typos(a, b, max) {
+  let prev2 = null, prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    let low = i;
+    for (let j = 1; j <= b.length; j++) {
+      const same = a[i - 1] === b[j - 1];
+      let v = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (same ? 0 : 1));
+      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      row.push(v);
+      if (v < low) low = v;
+    }
+    if (low > max) return max + 1;
+    prev2 = prev; prev = row;
+  }
+  return prev[b.length];
 }
 
 // ---------------------------------------------------------------- picking
@@ -110,9 +137,14 @@ export function splitItinerary(text) {
 export function parseItinerary(text) {
   const cities = [], missing = [];
   for (const word of splitItinerary(text)) {
-    const city = searchCities(word, 1)[0];
-    if (!city) missing.push(word);
-    else if (cities.at(-1) !== city) cities.push(city); // "TPE-NRT, NRT-TPE" names Tokyo once
+    let found = [searchCities(word, 1)[0]];
+    // "東京 台北": a list split by spaces alone. Taken apart only when every piece is a city we know.
+    if (!found[0] && /\s/.test(word)) {
+      const each = word.split(/\s+/).map((part) => searchCities(part, 1)[0]);
+      if (each.every(Boolean)) found = each;
+    }
+    if (!found[0]) { missing.push(word); continue; }
+    for (const city of found) if (cities.at(-1) !== city) cities.push(city); // "TPE-NRT, NRT-TPE" names Tokyo once
   }
   return { cities, missing };
 }

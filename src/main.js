@@ -14,11 +14,13 @@ import { captionLine, guestLines } from './caption.js';
 const MARK_TRY = /^localhost$/.test(location.hostname) ? new URLSearchParams(location.search).get('mark') || '' : ''; // local preview only
 const FORMATS = { tall: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
 const STORE = 'travel-year:v1';
+// City names on the picture in the reader's language: previewed on this computer only until it is approved.
+const LOCAL_NAMES = ['localhost', '127.0.0.1'].includes(location.hostname);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const nf = new Intl.NumberFormat('en-US');
 translatePage();
-$('lang').addEventListener('click', () => { if (!state.guest) localStorage.setItem(STORE, JSON.stringify(state)); setLang(lang === 'zh' ? 'en' : 'zh'); });
+$('lang').addEventListener('click', () => { if (!state.guest) localStorage.setItem(STORE, JSON.stringify(state)); sessionStorage.setItem('travel-year:still', '1'); setLang(lang === 'zh' ? 'en' : 'zh'); });
 const placeNote = (s) => (lang === 'zh' ? [s.zh, countryZh(s.cc)].filter(Boolean).join('・') : countryEn(s.cc));
 
 // ---------------------------------------------------------------- state
@@ -114,6 +116,7 @@ function commit({ keepView = false } = {}) {
   if (!state.guest) localStorage.setItem(STORE, JSON.stringify(state));
   timeline = buildTimeline(state.stops);
   if (!keepView) manual = null;
+  hideNext();
   renderGuest();
   renderList();
   renderPicker();
@@ -134,7 +137,7 @@ function paint(t = timeline.still) {
   const [w, h] = FORMATS[state.format];
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const frame = playing ? frameAt(timeline, t) : stillFrame();
-  draw(ctx, w, h, timeline, frame, { ...state, lang, mark: isSupporter() ? signature() : SITE, markStyle: isSupporter() ? '' : MARK_TRY, moving: Boolean(dragFrom?.moved) });
+  draw(ctx, w, h, timeline, frame, { ...state, year: /^\d{1,3}$/.test(state.year) ? '' : state.year, localNames: LOCAL_NAMES, lang, mark: isSupporter() ? signature() : SITE, markStyle: isSupporter() ? '' : MARK_TRY, moving: Boolean(dragFrom?.moved) });
 }
 
 function tick(now) {
@@ -146,22 +149,46 @@ function tick(now) {
   if (t < 0) { paint(); return requestAnimationFrame(tick); }
   paint(Math.min(t, timeline.total));
   if (t >= timeline.total) {
-    if (!state.sample && !recording) step('watched'); // saw their own trip through to the end
-    else if (state.sample) step('fresh_watched'); // a newcomer let the sample play to the end
-    return stop();
+    const own = !state.sample && !recording && !glimpse;
+    if (own) step('watched'); // saw their own trip through to the end
+    else if (state.sample && !glimpse) step('fresh_watched'); // a newcomer let the sample play to the end
+    const full = document.body.classList.contains('watching');
+    stop();
+    if (own) offerNext(full);
+    return;
   }
   requestAnimationFrame(tick);
 }
 const COVER = 0.5; // seconds of finished poster at the start of a recorded video
-function play() {
+function play(from = 0) {
+  hideNext();
+  const running = playing;
   playing = true;
-  playStart = performance.now();
+  glimpse = from > 0;
+  playStart = performance.now() - from * 1000;
   renderControls();
-  requestAnimationFrame(tick);
+  if (!running) requestAnimationFrame(tick);
 }
+let glimpse = false; // playing only the newest flight, right after its city was added: not a watch of the whole trip
+// The animation just ended: the picture stays as large as it was watched, with what to do next on it.
+function offerNext(full) {
+  if (!timeline.legs.length || state.guest) return;
+  if (full) document.body.classList.add('watching');
+  $('after').hidden = false;
+  step('after_shown');
+}
+function hideNext() {
+  if ($('after').hidden) return;
+  $('after').hidden = true;
+  document.body.classList.remove('watching');
+}
+$('afterEdit').addEventListener('click', hideNext);
+$('afterVideo').addEventListener('click', () => { step('after_video'); hideNext(); $('video').click(); });
+$('afterImage').addEventListener('click', () => { step('after_image'); hideNext(); $('png').click(); });
 let onStop = null;
 function stop() {
   playing = false;
+  glimpse = false;
   document.body.classList.remove('watching');
   const done = onStop; onStop = null;
   if (done) done();
@@ -181,7 +208,7 @@ function renderList() {
       : `<span class="start">${t('start')}</span>`;
     return `<li class="stop">
       <span class="grip" title="${t('gripTitle')}"></span>
-      <span class="city">${esc(s.name)}<small>${esc(placeNote(s))}</small></span>
+      <span class="city">${esc(lang === 'zh' && s.zh ? s.zh : s.name)}<small>${esc(lang === 'zh' ? [s.zh && s.name, countryZh(s.cc)].filter(Boolean).join('・') : placeNote(s))}</small></span>
       ${leg}
       <button type="button" class="remove" aria-label="${esc(t('remove', { name: s.name }))}">×</button>
     </li>`;
@@ -235,6 +262,9 @@ function addStop(...cities) {
 function addOne(city) {
   const first = addStop(city);
   const stop = state.stops.at(-1);
+  // Show the flight this city just added, then settle on the finished picture.
+  const leg = timeline.legs.at(-1);
+  if (leg && leg.to === state.stops.length - 1 && !recording && !matchMedia('(prefers-reduced-motion: reduce)').matches) play(leg.t0);
   say(t(first ? 'addedFirst' : 'added', { name: cityName(city) }), 7000, {
     label: t('undo'),
     run() {
@@ -897,5 +927,7 @@ paint();
 // Open with the animation rather than a still picture, unless the person prefers less motion.
 document.fonts.load("700 100px 'Archivo Variable'").then(() => {
   paint();
-  if (timeline.legs.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) play();
+  const still = sessionStorage.getItem('travel-year:still'); // the page reloaded only to change language
+  sessionStorage.removeItem('travel-year:still');
+  if (timeline.legs.length && !still && !matchMedia('(prefers-reduced-motion: reduce)').matches) play();
 });

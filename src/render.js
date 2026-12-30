@@ -470,7 +470,7 @@ export function globeAt(W, H, fr, x, y) {
   return lonLat([c[0] * z + e[0] * px + n[0] * py, c[1] * z + e[1] * px + n[1] * py, c[2] * z + n[2] * py]);
 }
 
-export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', moving = false, mark = '', markStyle = '', color = 'blue', line = 'solid', lang = 'zh' } = {}) {
+export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', moving = false, mark = '', markStyle = '', color = 'blue', line = 'solid', lang = 'zh', localNames = false } = {}) {
   const T = themed(theme, color);
   const { u, cx, cy, shape } = layout(W, H);
   const R = layout(W, H).R * fr.zoom;
@@ -596,17 +596,20 @@ export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', m
   ctx.textBaseline = 'middle';
   const boxes = [];
   const label = (dot, alpha) => {
-    const text = tl.stops[dot.i].name;
+    const stop = tl.stops[dot.i];
+    const text = (localNames && lang === 'zh' && stop.zh) || stop.name;
     const w = ctx.measureText(text).width;
-    for (const side of [1, -1]) {
-      const x = side > 0 ? dot.x + 14 * u : dot.x - 14 * u - w;
-      const box = [x - 6 * u, dot.y - labelSize * 0.7, x + w + 6 * u, dot.y + labelSize * 0.7];
+    // Beside the dot if there is room; else a little above or below, so a city near another keeps its name.
+    const lift = labelSize * 1.05;
+    for (const [side, dy] of [[1, 0], [-1, 0], [1, -lift], [1, lift], [-1, -lift], [-1, lift]]) {
+      const x = side > 0 ? dot.x + 14 * u : dot.x - 14 * u - w, y = dot.y + dy;
+      const box = [x - 6 * u, y - labelSize * 0.7, x + w + 6 * u, y + labelSize * 0.7];
       if (box[0] < 8 * u || box[2] > W - 8 * u) continue;
       if (boxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
       boxes.push(box);
       ctx.globalAlpha = alpha * clamp(dot.z * 4);
-      ctx.lineWidth = 7 * u; ctx.strokeStyle = T.halo; ctx.strokeText(text, x, dot.y);
-      ctx.fillStyle = T.ink; ctx.fillText(text, x, dot.y);
+      ctx.lineWidth = 7 * u; ctx.strokeStyle = T.halo; ctx.strokeText(text, x, y);
+      ctx.fillStyle = T.ink; ctx.fillText(text, x, y);
       ctx.globalAlpha = 1;
       return;
     }
