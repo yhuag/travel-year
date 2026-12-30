@@ -32,25 +32,33 @@ function sample() {
 // Only coordinates and a few checked settings are read from it; cities are looked up locally.
 const SITE = /^(localhost|127\.|\[::1\]|$)/.test(location.hostname) ? 'Travel Year' : (location.host + location.pathname).replace(/^www\./, '').replace(/\/(index\.html)?$/, '');
 function shareLink() {
+  // Kept short and free of %-escapes so it reads as a link, not as noise: "#go=25.05_121.53~35.69_139.69".
+  // Anything left at its default stays out.
+  const num = (n) => String(Number(n.toFixed(2)));
+  const go = state.stops.map((s) => `${num(s.lat)}_${num(s.lon)}${s.mode === 'ground' ? 'g' : ''}`).join('~');
   const q = new URLSearchParams();
-  q.set('trip', state.stops.map((s) => `${s.lat.toFixed(3)},${s.lon.toFixed(3)}${s.mode === 'ground' ? 'g' : ''}`).join(';'));
   if (state.name) q.set('name', state.name);
-  q.set('year', state.year); q.set('f', state.format); q.set('t', state.theme); q.set('c', state.color || 'blue');
+  if (state.year !== String(new Date().getFullYear())) q.set('year', state.year);
+  if (state.format !== 'tall') q.set('f', state.format);
+  if (state.theme !== 'day') q.set('t', state.theme);
+  if ((state.color || 'blue') !== 'blue') q.set('c', state.color);
   if (state.line === 'dash') q.set('l', 'dash');
   if (inviteParam()) q.set('r', inviteParam()); // whoever opens this came through me
+  const rest = q.toString();
   // English links go through /en/, whose preview card is in English; the page itself is the same.
-  return `${location.origin}${location.pathname.replace(/index\.html$/, '')}${lang === 'en' ? 'en/' : ''}#${q}`;
+  return `${location.origin}${location.pathname.replace(/index\.html$/, '')}${lang === 'en' ? 'en/' : ''}#go=${go}${rest ? `&${rest}` : ''}`;
 }
 // What goes out with a shared picture or video: the year in one line, and the link to tap.
 const caption = () => `${captionLine(timeline.stats, state.year, lang)}\n${shareLink()}`;
 function fromLink() {
   // The trip rides in the #fragment; the "open in Chrome" hand-off has to use ?query instead.
   const inHash = new URLSearchParams(location.hash.slice(1));
-  const q = inHash.get('trip') ? inHash : new URLSearchParams(location.search);
-  if (!q.get('trip')) return null;
+  const q = inHash.get('go') || inHash.get('trip') ? inHash : new URLSearchParams(location.search);
+  const packed = q.get('go') || q.get('trip'); // "trip" is the older, longer spelling; links already out there use it
+  if (!packed) return null;
   history.replaceState(null, '', location.pathname); // later edits belong to the visitor
-  const stops = q.get('trip').split(';').slice(0, 200).map((part) => {
-    const m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(g?)$/.exec(part);
+  const stops = packed.split(/[;~]/).slice(0, 200).map((part) => {
+    const m = /^(-?\d+(?:\.\d+)?)[,_](-?\d+(?:\.\d+)?)(g?)$/.exec(part);
     const city = m && cityAt(Number(m[1]), Number(m[2]));
     return city && { ...city, mode: m[3] ? 'ground' : 'air' };
   }).filter(Boolean);

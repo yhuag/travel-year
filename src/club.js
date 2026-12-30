@@ -9,7 +9,7 @@ const API = LOCAL ? 'http://localhost:8787' : 'https://travel-year-api.travelyea
 export const clubOn = Boolean(API);
 // Read before the address is tidied: did this visit come through someone's trip, invite or pass link,
 // or to the plain address (typed from a poster, or a bare link)?
-export const cameByLink = /[#&?](trip|r|g)=/.test(location.href);
+export const cameByLink = /[#&?](go|trip|r|g)=/.test(location.href);
 
 // Where this visit came from, as a step name: a short tag on the link (?s=t1) says which post,
 // otherwise the app or site that opened the page. Counted, never stored with anything else.
