@@ -206,7 +206,7 @@ function addStop(...cities) {
   state.stops.push(...cities.map((city) => ({ ...city, mode: 'air' })));
   commit({ keepView: !first });
   list.scrollTop = list.scrollHeight;
-  step('city1'); if (first) { step('fresh_city1'); step(`${source}_city1`); } // someone who had not started yet
+  step('city1'); if (first) { step('fresh_city1'); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
   if (state.stops.length >= 3) step('city3');
   return first;
 }
@@ -698,6 +698,7 @@ if (clubOn) {
   document.querySelector('.pay-lead[data-t="payLead"]').textContent = t('payLeadClub');
   onClub(renderClub);
   step('visit'); if (state.sample) step('fresh');
+if (IN_APP) { step('inapp'); if (state.sample) step('fresh_app'); } // opened inside another app's own browser
   if (state.sample) { // where do newcomers who never add a city stop? stayed, touched the page, tried the search box
     setTimeout(() => { if (document.visibilityState === 'visible') step('fresh_5s'); }, 5000);
     addEventListener('pointerdown', () => step('fresh_touch'), { once: true });
@@ -718,12 +719,14 @@ step(cameByLink ? 'via_link' : 'via_bare'); step(lang); step(PHONE ? 'phone' : '
 }
 
 $('png').addEventListener('click', async () => {
+  step('tap_image'); // asked for it, whether or not the file then reaches them
   paint();
   hand(await makeImage(canvas), fileName('png'), t('imageSaved'));
   saved('image');
 });
 $('video').addEventListener('click', async () => {
   if (recording) return stop();
+  step('tap_video');
   if (clubOn && !isSupporter() && !(await mayRecord())) { step('video_blocked'); return openClub(); }
   let recorder;
   try {
