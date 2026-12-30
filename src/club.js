@@ -11,6 +11,21 @@ export const clubOn = Boolean(API);
 // or to the plain address (typed from a poster, or a bare link)?
 export const cameByLink = /[#&?](trip|r|g)=/.test(location.href);
 
+// Where this visit came from, as a step name: a short tag on the link (?s=t1) says which post,
+// otherwise the app or site that opened the page. Counted, never stored with anything else.
+export const source = (() => {
+  const tag = new URLSearchParams(location.search).get('s') || '';
+  if (/^[a-z]\d{1,2}$/.test(tag)) return `s_${tag}`;
+  const ua = navigator.userAgent;
+  let host = '';
+  try { host = new URL(document.referrer).hostname; } catch { /* no referrer */ }
+  if (/Barcelona/.test(ua) || /threads\.(net|com)$/.test(host)) return 'from_threads';
+  if (/Instagram/.test(ua) || /instagram\.com$/.test(host)) return 'from_ig';
+  if (/FBAN|FBAV|FB_IAB|FB4A/.test(ua) || /facebook\.com$|fb\.me$/.test(host)) return 'from_fb';
+  if (/Line\//.test(ua) || /line\.me$/.test(host)) return 'from_line';
+  return host && host !== location.hostname ? 'from_web' : 'from_none';
+})();
+
 const ID_KEY = 'travel-year:device';
 const ARRIVED_KEY = 'travel-year:arrived';
 

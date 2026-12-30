@@ -48,6 +48,7 @@ const SCHEMA = [
 ];
 const STEPS = new Set(['visit', 'zh', 'en', 'phone', 'desktop', 'city1', 'city3', 'play', 'watched', 'image', 'video',
   'share', 'search_miss', 'club_open', 'pay_open', 'pay_go', 'spread_shown', 'spread_copy', 'via_link', 'via_bare', 'near_shown', 'near_pick', 'fresh', 'fresh_city1', 'unlocked', 'asked', 'like', 'meh']);
+const SOURCE = /^(from_(threads|ig|fb|line|web|none)|s_[a-z]\d{1,2})(_city1)?$/; // where new visitors came from
 const NOTES_PER_DAY = 300;
 const NOTE_MAX = 200;
 const CODE = /^[A-Z2-9]{6}$/;
@@ -88,7 +89,7 @@ function count(steps) {
   if (!Array.isArray(steps)) return;
   const day = today();
   for (const step of steps.slice(0, 20)) {
-    if (!STEPS.has(step)) continue;
+    if (!STEPS.has(step) && !SOURCE.test(step)) continue;
     const key = `${day}|${step}`;
     tally.set(key, (tally.get(key) || 0) + 1);
     waiting++;
