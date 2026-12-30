@@ -123,7 +123,11 @@ function paint(t = timeline.still) {
 
 function tick(now) {
   if (!playing) return;
-  const t = (now - playStart) / 1000;
+  // A recording opens on the finished poster for a moment: apps use a video's first frame as its
+  // cover, and the first frame of the flight itself is an almost empty globe.
+  const lead = recording ? COVER : 0;
+  const t = (now - playStart) / 1000 - lead;
+  if (t < 0) { paint(); return requestAnimationFrame(tick); }
   paint(Math.min(t, timeline.total));
   if (t >= timeline.total) {
     if (!state.sample && !recording) step('watched'); // saw their own trip through to the end
@@ -132,6 +136,7 @@ function tick(now) {
   }
   requestAnimationFrame(tick);
 }
+const COVER = 0.5; // seconds of finished poster at the start of a recorded video
 function play() {
   playing = true;
   playStart = performance.now();
@@ -744,7 +749,7 @@ $('video').addEventListener('click', async () => {
     else say(t('recordingCancelled'));
   };
   play();
-  const total = timeline.total;
+  const total = timeline.total + COVER;
   const watch = () => {
     if (!recording) return;
     if ((performance.now() - playStart) / 1000 >= total - 0.05) finished = true;
