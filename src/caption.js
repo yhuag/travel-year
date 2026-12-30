@@ -3,6 +3,16 @@ import { rivals } from './data/rivals.js';
 
 const nf = new Intl.NumberFormat('en-US');
 
+// A friend's trip, as the visitor who opened their link sees it: whose year, then how far and what rank.
+export function guestLines({ km }, year, lang, name) {
+  let below = -1;
+  while (below + 1 < rivals.length && rivals[below + 1].km <= km) below++;
+  const rank = rivals.length - below, far = nf.format(Math.round(km)), y = /^\d{4}$/.test(year) ? year : '';
+  return lang === 'zh'
+    ? [`${name || '朋友'}的 ${y || '年度'}${y ? ' 年' : ''}航線圖`, `${far} 公里，排第 ${rank} 名。換你做一張：`]
+    : [`${name || 'A friend'}\u2019s ${y || 'year'} in flights`, `${far} km, #${rank}. Now make yours:`];
+}
+
 export function captionLine({ km, allAir }, year, lang) {
   let below = -1;
   while (below + 1 < rivals.length && rivals[below + 1].km <= km) below++;

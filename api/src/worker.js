@@ -48,7 +48,7 @@ const SCHEMA = [
 ];
 const STEPS = new Set(['visit', 'zh', 'en', 'phone', 'desktop', 'city1', 'city3', 'play', 'watched', 'image', 'video',
   'share', 'search_miss', 'club_open', 'pay_open', 'pay_go', 'spread_shown', 'spread_copy', 'via_link', 'via_bare', 'near_shown', 'near_pick', 'fresh', 'fresh_city1', 'unlocked', 'asked', 'like', 'meh', 'video_again', 'video_blocked', 'fresh_5s', 'fresh_watched', 'fresh_touch', 'fresh_search', 'share_text',
-  'inapp', 'fresh_app', 'fresh_app_city1', 'tap_video', 'tap_image']);
+  'inapp', 'fresh_app', 'fresh_app_city1', 'tap_video', 'tap_image', 'guest_shown', 'guest_own', 'guest_keep']);
 const SOURCE = /^(from_(threads|ig|fb|line|web|none)|s_[a-z]\d{1,2})(_city1|_save)?$/; // where new visitors came from
 const NOTES_PER_DAY = 300;
 const NOTE_MAX = 200;

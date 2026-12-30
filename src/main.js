@@ -10,7 +10,7 @@ import { lang, setLang, t, listJoin, cityName, translatePage } from './i18n.js';
 import { STORE_SETUP, supporterOffered, isSupporter, signature, setSignature, unlock, supporterKey } from './supporter.js';
 import { cameByLink, source, clubOn, club, onClub, hello, made, mayRecord, newGift, inviteParam, videoOpen, step, sendNote } from './club.js';
 
-import { captionLine } from './caption.js';
+import { captionLine, guestLines } from './caption.js';
 const MARK_TRY = /^localhost$/.test(location.hostname) ? new URLSearchParams(location.search).get('mark') || '' : ''; // local preview only
 const FORMATS = { tall: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
 const STORE = 'travel-year:v1';
@@ -18,7 +18,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const nf = new Intl.NumberFormat('en-US');
 translatePage();
-$('lang').addEventListener('click', () => { localStorage.setItem(STORE, JSON.stringify(state)); setLang(lang === 'zh' ? 'en' : 'zh'); });
+$('lang').addEventListener('click', () => { if (!state.guest) localStorage.setItem(STORE, JSON.stringify(state)); setLang(lang === 'zh' ? 'en' : 'zh'); });
 const placeNote = (s) => (lang === 'zh' ? [s.zh, countryZh(s.cc)].filter(Boolean).join('・') : countryEn(s.cc));
 
 // ---------------------------------------------------------------- state
@@ -54,7 +54,8 @@ const caption = () => `${captionLine(timeline.stats, state.year, lang)}\n${share
 function fromLink() {
   // The trip rides in the #fragment; the "open in Chrome" hand-off has to use ?query instead.
   const inHash = new URLSearchParams(location.hash.slice(1));
-  const q = inHash.get('go') || inHash.get('trip') ? inHash : new URLSearchParams(location.search);
+  const viaHash = Boolean(inHash.get('go') || inHash.get('trip'));
+  const q = viaHash ? inHash : new URLSearchParams(location.search);
   const packed = q.get('go') || q.get('trip'); // "trip" is the older, longer spelling; links already out there use it
   if (!packed) return null;
   history.replaceState(null, '', location.pathname); // later edits belong to the visitor
@@ -73,6 +74,9 @@ function fromLink() {
     color: ROUTES[q.get('c')] ? q.get('c') : 'blue',
     line: q.get('l') === 'dash' ? 'dash' : 'solid',
     stops,
+    // A trip in the #fragment is someone's shared link: the visitor is looking at a friend's year,
+    // and it must not replace their own until they say so. (The ?query form carries their own trip across browsers.)
+    ...(viaHash ? { guest: true } : {}),
   };
 }
 function load() {
@@ -96,10 +100,21 @@ let manual = null;     // globe centre chosen by dragging, used for the still pi
 const canvas = $('canvas');
 const ctx = canvas.getContext('2d');
 
+// The visitor's own trip, if this browser has one saved.
+function ownTrip() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE));
+    if (s && Array.isArray(s.stops) && FORMATS[s.format] && !s.sample) return s;
+  } catch { /* none */ }
+  return null;
+}
 function commit({ keepView = false } = {}) {
-  localStorage.setItem(STORE, JSON.stringify(state));
+  // Editing a friend's trip makes it the visitor's, unless they already have one of their own to lose.
+  if (state.guest && !ownTrip()) leaveGuest();
+  if (!state.guest) localStorage.setItem(STORE, JSON.stringify(state));
   timeline = buildTimeline(state.stops);
   if (!keepView) manual = null;
+  renderGuest();
   renderList();
   renderPicker();
   renderControls();
@@ -362,6 +377,34 @@ search.addEventListener('focus', renderResults);
 
 $('name').value = state.name;
 $('year').value = state.year;
+
+// ---- a friend's link: say whose year this is, and offer the visitor their own
+function renderGuest() {
+  const on = Boolean(state.guest);
+  $('guest').hidden = !on;
+  const [head, sub] = on ? guestLines(timeline.stats, state.year, lang, state.name.trim()) : [t('heading'), t('intro')];
+  document.querySelector('.brand h1').textContent = head;
+  document.querySelector('.brand h1 + p').textContent = sub;
+}
+function leaveGuest() {
+  delete state.guest;
+  state.name = ''; // the name on the picture was the friend's
+  $('name').value = '';
+  renderGuest();
+}
+$('guestKeep').addEventListener('click', () => { step('guest_keep'); leaveGuest(); commit(); });
+$('guestOwn').addEventListener('click', () => {
+  step('guest_own');
+  if (playing) stop();
+  const next = ownTrip() || sample();
+  for (const key of Object.keys(state)) delete state[key];
+  Object.assign(state, next);
+  $('name').value = state.name; $('year').value = state.year;
+  renderGuest();
+  commit();
+  document.querySelector('.panel').scrollTo({ top: 0 });
+});
+if (state.guest) step('guest_shown');
 $('name').addEventListener('input', (e) => { state.name = e.target.value; commit({ keepView: true }); });
 $('year').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, ''); state.year = e.target.value; commit({ keepView: true }); });
 
@@ -471,12 +514,14 @@ function hand(blob, name, done) {
   else view.alt = t('posterAlt');
   $('savePreview').replaceChildren(view);
   $('saveTitle').textContent = t(video ? 'videoReady' : 'imageReady');
-  $('saveTip').textContent = (video ? '' : `${t('holdToSave')} `) + (timeline.legs.length ? t('shareCarries') : '');
   const file = new File([blob], name, { type: blob.type });
-  $('saveShare').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+  const canShare = Boolean(navigator.canShare && navigator.canShare({ files: [file] }));
+  $('saveShare').hidden = !canShare;
+  // The tip only names buttons that are there: no word about Share where this browser cannot share a file.
+  $('saveTip').textContent = (video ? '' : `${t('holdToSave')} `) + (canShare && timeline.legs.length ? t('shareCarries') : '');
   Object.assign($('saveFile'), { href: held.url, download: name });
-  sheet.hidden = false;
-  say(t(video ? 'videoReadyNote' : 'imageReadyNote'));
+  document.querySelector('.toast')?.classList.remove('show'); // an older note must not sit on the window either
+  sheet.hidden = false; // the window says it is ready; a note on top of it would only cover its buttons
 }
 $('saveShare').addEventListener('click', async () => {
   if (!held) return;
@@ -844,6 +889,7 @@ canvas.addEventListener('pointerleave', () => { if (!asking) hint.hidden = true;
 
 // ---------------------------------------------------------------- go
 
+renderGuest();
 renderList();
 renderPicker();
 renderControls();
