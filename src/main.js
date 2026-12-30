@@ -15,6 +15,20 @@ const MARK_TRY = /^localhost$/.test(location.hostname) ? new URLSearchParams(loc
 const FORMATS = { tall: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
 const STORE = 'travel-year:v1';
 // City names on the picture in the reader's language: previewed on this computer only until it is approved.
+// An experiment: half of the browsers get a simpler first screen (group b), the other half the usual one (a).
+// The group is drawn once and kept, and each group's newcomers are counted apart. On this computer ?first=1 or ?first=0 picks one.
+const ARM = (() => {
+  const forced = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('first');
+  if (forced !== null && forced !== false) return forced === '0' ? 'a' : 'b';
+  let arm = null;
+  try { arm = localStorage.getItem('travel-year:arm'); } catch { /* private mode */ }
+  if (arm !== 'a' && arm !== 'b') {
+    arm = Math.random() < 0.5 ? 'a' : 'b';
+    try { localStorage.setItem('travel-year:arm', arm); } catch { /* keeps this visit's draw only */ }
+  }
+  return arm;
+})();
+const FIRST = ARM === 'b';
 const LOCAL_NAMES = ['localhost', '127.0.0.1'].includes(location.hostname);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -254,7 +268,7 @@ function addStop(...cities) {
   state.stops.push(...cities.map((city) => ({ ...city, mode: 'air' })));
   commit({ keepView: !first });
   list.scrollTop = list.scrollHeight;
-  step('city1'); if (first) { step('fresh_city1'); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
+  step('city1'); if (first) { step('fresh_city1'); step(`ab_${ARM}_city1`); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
   if (state.stops.length >= 3) step('city3');
   return first;
 }
@@ -306,6 +320,7 @@ function setHome([lon, lat]) {
   if (!tabChosen) region = homeRegion;
   step('near_shown');
   renderPicker();
+  renderGuest();
 }
 function renderPicker() {
   const mine = []; // cities already in the trip, for quick returns home
@@ -412,7 +427,13 @@ $('year').value = state.year;
 function renderGuest() {
   const on = Boolean(state.guest);
   $('guest').hidden = !on;
-  const [head, sub] = on ? guestLines(timeline.stats, state.year, lang, state.name.trim()) : [t('heading'), t('intro')];
+  const starting = FIRST && Boolean(state.sample) && !on;
+  const [head, sub] = on ? guestLines(timeline.stats, state.year, lang, state.name.trim()) : starting ? [t('firstAsk'), t('firstSub')] : [t('heading'), t('intro')];
+  document.body.classList.toggle('starting', starting);
+  const from = starting && (home || state.stops[0]);
+  $('firstGo').hidden = !from;
+  if (from) $('firstGo').textContent = t('firstGo', { name: cityName(from) });
+  $('guide').textContent = t(starting ? 'firstOther' : 'guide');
   document.querySelector('.brand h1').textContent = head;
   document.querySelector('.brand h1 + p').textContent = sub;
 }
@@ -422,6 +443,11 @@ function leaveGuest() {
   $('name').value = '';
   renderGuest();
 }
+$('firstGo').addEventListener('click', () => {
+  const from = home || state.stops[0];
+  step('first_go'); if (from === home) step('near_pick');
+  addOne(from);
+});
 $('guestKeep').addEventListener('click', () => { step('guest_keep'); leaveGuest(); commit(); });
 $('guestOwn').addEventListener('click', () => {
   step('guest_own');
@@ -788,7 +814,7 @@ if (clubOn) {
   $('payItemClub').hidden = false;
   document.querySelector('.pay-lead[data-t="payLead"]').textContent = t('payLeadClub');
   onClub(renderClub);
-  step('visit'); if (state.sample) step('fresh');
+  step('visit'); if (state.sample) { step('fresh'); if (!state.guest) step(`ab_${ARM}`); }
 if (IN_APP) { step('inapp'); if (state.sample) step('fresh_app'); } // opened inside another app's own browser
   if (state.sample) { // where do newcomers who never add a city stop? stayed, touched the page, tried the search box
     setTimeout(() => { if (document.visibilityState === 'visible') step('fresh_5s'); }, 5000);

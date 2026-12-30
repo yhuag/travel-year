@@ -288,6 +288,14 @@ button[data-icon] { display: inline-flex; align-items: center; justify-content: 
 .keep-key { margin: 0; font-size: 12px; line-height: 1.5; color: var(--sub); }
 
 /* a first visit: one line saying where to start, a soft ring on the box it points at, and the sample trip stepped back */
+.first-go { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 54px; margin-top: 14px; border: 0; border-radius: 14px; background: var(--route); color: #fff; font-size: 17px; font-weight: 700; box-shadow: 0 8px 20px color-mix(in srgb, var(--route) 30%, transparent); }
+.first-go::after { content: '✈'; font-size: 16px; }
+.first-go:hover { background: #1941b8; }
+.first-go[hidden] { display: none; }
+/* A newcomer's first screen: one question, one button, a few other cities. Everything else waits for the first city. */
+body.starting .order-tip, body.starting #stops, body.starting #empty, body.starting .list-actions, body.starting .who, body.starting .output { display: none; }
+body.starting .guide { margin: 0; color: var(--sub); font-weight: 500; }
+body.starting .brand h1 { padding-right: 64px; } /* keeps clear of the language button */
 .guest { display: flex; gap: 8px; margin-top: 14px; }
 .guest[hidden] { display: none; }
 .guest button { flex: 1; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 600; }
