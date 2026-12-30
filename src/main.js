@@ -116,6 +116,7 @@ function tick(now) {
   paint(Math.min(t, timeline.total));
   if (t >= timeline.total) {
     if (!state.sample && !recording) step('watched'); // saw their own trip through to the end
+    else if (state.sample) step('fresh_watched'); // a newcomer let the sample play to the end
     return stop();
   }
   requestAnimationFrame(tick);
@@ -681,6 +682,12 @@ if (clubOn) {
   document.querySelector('.pay-lead[data-t="payLead"]').textContent = t('payLeadClub');
   onClub(renderClub);
   step('visit'); if (state.sample) step('fresh');
+  if (state.sample) { // where do newcomers who never add a city stop? stayed, touched the page, tried the search box
+    setTimeout(() => { if (document.visibilityState === 'visible') step('fresh_5s'); }, 5000);
+    addEventListener('pointerdown', () => step('fresh_touch'), { once: true });
+    addEventListener('scroll', () => step('fresh_touch'), { once: true, capture: true });
+    search.addEventListener('focus', () => step('fresh_search'), { once: true });
+  }
   if (state.sample || source.startsWith('s_')) step(source); // a tagged link counts even when it carries a trip
   step(cameByLink ? 'via_link' : 'via_bare'); step(lang); step(PHONE ? 'phone' : 'desktop'); // ride along with the hello below
   hello(supporterKey()).then((answer) => {
