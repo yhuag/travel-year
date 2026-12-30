@@ -604,6 +604,11 @@ $('giftMake').addEventListener('click', async () => {
 // A saved picture or video counts the trip on the board, and settles a friend's invite.
 async function saved(kind) {
   step(kind);
+  if (kind === 'video' && !isSupporter()) { // how many make a second video inside the 24 hours one pass opens
+    const last = Number(localStorage.getItem('travel-year:video-at')) || 0;
+    if (Date.now() - last < 24 * 60 * 60 * 1000) step('video_again');
+    localStorage.setItem('travel-year:video-at', String(Date.now()));
+  }
   if (source.startsWith('s_')) step(`${source}_save`);
   setTimeout(offerLink, 1500);
   const answer = await made(timeline.stats.km);
@@ -694,7 +699,7 @@ $('png').addEventListener('click', async () => {
 });
 $('video').addEventListener('click', async () => {
   if (recording) return stop();
-  if (clubOn && !isSupporter() && !(await mayRecord())) return openClub();
+  if (clubOn && !isSupporter() && !(await mayRecord())) { step('video_blocked'); return openClub(); }
   let recorder;
   try {
     recorder = recordVideo(canvas);
