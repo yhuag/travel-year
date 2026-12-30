@@ -61,6 +61,14 @@
           <ul id="results" role="listbox" hidden></ul>
         </div>
 
+        <div id="photoRow" class="photo-row" hidden>
+          <button id="photoPick" type="button" data-t="photoPick">選今年的照片，自動加入城市</button>
+          <button id="photoFiles" type="button" class="quiet" data-t="photoFiles">改從檔案選</button>
+          <input id="photoIn" type="file" accept="image/*" multiple hidden />
+          <input id="photoFilesIn" type="file" accept="image/jpeg,image/heic,application/octet-stream" multiple hidden />
+          <p id="photoNote" class="photo-note" data-t="photoNote">照片只在你的手機上讀取地點，不會上傳。</p>
+        </div>
+
         <div id="picker" class="picker" data-t-label="pickerLabel" aria-label="點一下加入城市"></div>
 
         <p class="order-tip" data-t="orderTip">照去的順序排就好，不用填日期。按住一列可以拖曳調整。</p>

@@ -2,6 +2,7 @@ import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
 import Sortable from 'sortablejs';
 import { ROUTES } from './render.js';
+import { readPlaces } from './photos.js';
 import { searchCities, parseItinerary, splitItinerary, countryZh, countryEn, quickPicks, nearestCity, cityAt } from './cities.js';
 import { buildTimeline, frameAt, draw, globeAt } from './render.js';
 import { vec, lonLat, angle, clamp, EARTH_KM } from './geo.js';
@@ -29,6 +30,20 @@ const ARM = (() => {
   return arm;
 })();
 const FIRST = ARM === 'b';
+// A second experiment, drawn apart from the first screen's: half of the browsers can add cities from their photos.
+// On this computer ?photos=1 or ?photos=0 picks one.
+const PHOTOS = (() => {
+  const forced = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('photos');
+  if (forced !== null && forced !== false) return forced !== '0';
+  let arm = null;
+  try { arm = localStorage.getItem('travel-year:photos'); } catch { /* private mode */ }
+  if (arm !== 'on' && arm !== 'off') {
+    arm = Math.random() < 0.5 ? 'on' : 'off';
+    try { localStorage.setItem('travel-year:photos', arm); } catch { /* keeps this visit's draw only */ }
+  }
+  return arm === 'on';
+})();
+const PH = PHOTOS ? 'ph_on' : 'ph_off';
 const LOCAL_NAMES = ['localhost', '127.0.0.1'].includes(location.hostname);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -268,7 +283,7 @@ function addStop(...cities) {
   state.stops.push(...cities.map((city) => ({ ...city, mode: 'air' })));
   commit({ keepView: !first });
   list.scrollTop = list.scrollHeight;
-  step('city1'); if (first) { step('fresh_city1'); step(`ab_${ARM}_city1`); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
+  step('city1'); if (first) { step('fresh_city1'); step(`ab_${ARM}_city1`); step(`${PH}_city1`); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
   if (state.stops.length >= 3) step('city3');
   return first;
 }
@@ -287,6 +302,33 @@ function addOne(city) {
       say('');
     },
   });
+}
+
+// Photos carry where they were taken: read that on this device and turn it into the trip, oldest first.
+async function addFromPhotos(files) {
+  if (!files.length) return;
+  say(t('photoReading', { n: files.length }), 60000);
+  const { places, total, located } = await readPlaces(files);
+  const thisYear = places.filter((p) => p.time.startsWith(String(state.year)));
+  const cities = [];
+  for (const p of thisYear.length ? thisYear : places) {
+    const city = nearestCity(p.lon, p.lat, 1.2);
+    if (city && cities.at(-1) !== city) cities.push(city);
+  }
+  if (!located) { step('photo_none'); return say(t('photoNoPlace', { total }), 12000); }
+  if (!cities.length) { step('photo_nocity'); return say(t('photoNoCity', { located }), 9000); }
+  step('photo_ok');
+  const before = state.stops, wasSample = state.sample;
+  addStop(...cities);
+  say(t('photoAdded', { n: cities.length, located }), 9000, {
+    label: t('undo'),
+    run() { state.stops = before; if (wasSample) state.sample = wasSample; else delete state.sample; commit(); say(''); },
+  });
+}
+$('photoRow').hidden = !PHOTOS;
+for (const [button, input] of [['photoPick', 'photoIn'], ['photoFiles', 'photoFilesIn']]) {
+  $(button).addEventListener('click', () => { step(button === 'photoPick' ? 'photo_tap' : 'photo_files'); $(input).click(); });
+  $(input).addEventListener('change', (e) => { const files = [...e.target.files]; e.target.value = ''; addFromPhotos(files); });
 }
 
 $('home').addEventListener('click', () => { delete state.sample; if (state.stops.length) addStop(state.stops[0]); });
@@ -814,7 +856,7 @@ if (clubOn) {
   $('payItemClub').hidden = false;
   document.querySelector('.pay-lead[data-t="payLead"]').textContent = t('payLeadClub');
   onClub(renderClub);
-  step('visit'); if (state.sample) { step('fresh'); if (!state.guest) step(`ab_${ARM}`); }
+  step('visit'); if (state.sample) { step('fresh'); if (!state.guest) { step(`ab_${ARM}`); step(PH); } }
 if (IN_APP) { step('inapp'); if (state.sample) step('fresh_app'); } // opened inside another app's own browser
   if (state.sample) { // where do newcomers who never add a city stop? stayed, touched the page, tried the search box
     setTimeout(() => { if (document.visibilityState === 'visible') step('fresh_5s'); }, 5000);
