@@ -571,7 +571,9 @@ renderSupporter();
 
 // ---- video downloads, invites, gift passes and the shared board
 const clubSheet = $('clubSheet');
-const MOON_KM = 384400, SUN_KM = 149600000, ROUND_KM = 40075;
+const ROUND_KM = 40075;
+// Where everyone's distance is heading next, nearest first. Rough distances from Earth (planets near their closest).
+const NEXT_STOPS = [['moon', 384400], ['venus', 41e6], ['mars', 55e6], ['sun', 149.6e6], ['jupiter', 630e6], ['saturn', 1280e6], ['neptune', 4300e6]];
 // One wording for video everywhere: the first is free, after that a video pass opens 24 hours.
 const passLabel = () => (club.free ? t('videoFree') : club.credits ? t('videoLeft', { n: club.credits }) : t('videoNone'));
 function passEnds() {
@@ -606,11 +608,11 @@ function renderClub() {
   const total = club && club.total;
   $('board').hidden = !total || !total.travellers;
   if (total && total.travellers) {
-    const [goal, key] = total.km < MOON_KM ? [MOON_KM, 'boardMoon'] : [SUN_KM, 'boardSun'];
+    const [place, goal] = NEXT_STOPS.find(([, km]) => total.km < km) || NEXT_STOPS.at(-1);
     const share = (total.km / goal) * 100;
     const laps = total.km / ROUND_KM;
     $('boardText').textContent = t(total.travellers === 1 ? 'boardOne' : 'board', { n: nf.format(total.travellers), km: nf.format(total.km), laps: laps < 10 ? laps.toFixed(1) : nf.format(Math.round(laps)) });
-    $('boardNext').textContent = t(key, { pct: share < 10 ? share.toFixed(1) : Math.round(share) });
+    $('boardNext').textContent = t('boardNext', { place: t(`place.${place}`), pct: share < 10 ? share.toFixed(1) : Math.round(share) });
     $('boardBar').style.width = `${Math.max(2, Math.min(100, share))}%`;
   }
   renderControls();
