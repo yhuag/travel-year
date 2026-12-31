@@ -434,11 +434,24 @@ function choose(i) {
   search.focus();
 }
 let missTimer = 0;
+// What kind of thing a search that found nothing was, by its shape alone: the words themselves are never sent.
+function missKind(text) {
+  const q = text.trim();
+  if (/^[a-z]{2}\s?\d{1,4}[a-z]?$/i.test(q)) return 'flight'; // a flight number
+  if (/^[a-z]{3,4}$/i.test(q) && q === q.toUpperCase()) return 'code'; // an airport code we do not know
+  if (/\d/.test(q)) return 'num';
+  if (q.length >= 20 || q.split(/\s+/).length >= 4) return 'long'; // a sentence or a pasted line
+  if (/[\u3040-\u30ff]/.test(q)) return 'kana';
+  if (/[\uac00-\ud7af]/.test(q)) return 'ko';
+  if (/[\u3400-\u9fff]/.test(q)) return q.length <= 2 ? 'zh2' : 'zh';
+  if (/^[\p{Script=Latin}\s.'’-]+$/u.test(q)) return q.length <= 4 ? 'latin4' : 'latin';
+  return 'other';
+}
 function lookUp() {
   bulk = splitItinerary(search.value).length > 1 ? parseItinerary(search.value) : null;
   found = bulk ? [] : searchCities(search.value);
   clearTimeout(missTimer); // count a miss only once typing has settled: input methods pass through unmatched text
-  if (!bulk && !found.length && search.value.trim().length >= 2) missTimer = setTimeout(() => step('search_miss'), 2500);
+  if (!bulk && !found.length && search.value.trim().length >= 2) missTimer = setTimeout(() => { step('search_miss'); step(`miss_${missKind(search.value)}`); }, 2500);
   active = 0;
   renderResults();
 }
