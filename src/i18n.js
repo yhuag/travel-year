@@ -29,6 +29,7 @@ const TEXT = {
   seedSub: ['點一個城市，飛機就起飛。', 'Tap a city and the plane takes off.'],
   seedPick: ['點一個城市：', 'Tap a city:'],
   seedNot: ['不是從{name}出發？', 'Not starting from {name}?'],
+  hookSub: ['加三個城市，看你飛贏麥哲倫，還是輸給樹懶 🦥', 'Add three cities: did you out-fly Magellan, or lose to a sloth? 🦥'],
   firstAsk: ['你今年從哪裡出發？', 'Where did your year start?'],
   firstSub: ['點一個城市，馬上畫出你的航線圖。', 'Tap a city and watch your flight map draw itself.'],
   firstGo: ['從{name}出發', 'Start from {name}'],

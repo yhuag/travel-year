@@ -16,6 +16,8 @@ import { rankAmong } from './data/spread.js';
 const MARK_TRY = /^localhost$/.test(location.hostname) ? new URLSearchParams(location.search).get('mark') || '' : ''; // local preview only
 const FORMATS = { tall: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
 const STORE = 'travel-year:v1';
+// In January and February people are still making last year's picture, so that is the year it starts with.
+const THIS_YEAR = String(new Date().getFullYear() - (new Date().getMonth() < 2 ? 1 : 0));
 // City names on the picture in the reader's language: previewed on this computer only until it is approved.
 const ON_THIS_COMPUTER = ['localhost', '127.0.0.1'].includes(location.hostname);
 // The simpler first screen won its experiment (34% of newcomers added a city, against 24%): every newcomer gets it now.
@@ -42,20 +44,9 @@ const GS = (() => {
   return arm;
 })();
 const GUEST2 = GS === 'b';
-// A search experiment: for half of the browsers (group b) the box also knows Japanese and Korean names, sights,
-// every airport code, and picks the places out of a sentence. Drawn once and kept, counted apart.
-// On this computer ?search=1 picks b and ?search=0 picks a.
-const SR = (() => {
-  const forced = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('search');
-  if (forced !== null && forced !== false) return forced === '0' ? 'a' : 'b';
-  let arm = null;
-  try { arm = localStorage.getItem('travel-year:sr'); } catch { /* private mode */ }
-  if (arm !== 'a' && arm !== 'b') {
-    arm = Math.random() < 0.5 ? 'a' : 'b';
-    try { localStorage.setItem('travel-year:sr', arm); } catch { /* keeps this visit's draw only */ }
-  }
-  return arm;
-})();
+// The wider search (Japanese and Korean names, sights, every airport code, places picked out of a sentence)
+// won its experiment and is for everyone.
+const SR = 'b';
 setWideSearch(SR === 'b');
 // A smoothness experiment: for half of the browsers (group b) the preview is drawn at the size the screen shows,
 // not at the download size; pictures and videos keep every pixel. Drawn once and kept, counted apart.
@@ -93,16 +84,22 @@ function wr(what) {
   const { rank, of } = rankAmong(timeline.stats.km);
   step(`wr_${WR}_${rank * 2 <= of ? 'hi' : 'lo'}_${what}`);
 }
-const SD = (() => {
-  if (SEED !== null && SEED !== false) return SEED === '0' ? 'a' : 'b';
+// A first-screen experiment: for half of the browsers (group b) the line under the heading says what the
+// visitor will find out. Drawn once and kept, counted apart. On this computer ?hook=1 picks b and ?hook=0 picks a.
+const HK = (() => {
+  const forced = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('hook');
+  if (forced !== null && forced !== false) return forced === '0' ? 'a' : 'b';
   let arm = null;
-  try { arm = localStorage.getItem('travel-year:sd'); } catch { /* private mode */ }
+  try { arm = localStorage.getItem('travel-year:hk'); } catch { /* private mode */ }
   if (arm !== 'a' && arm !== 'b') {
     arm = Math.random() < 0.5 ? 'a' : 'b';
-    try { localStorage.setItem('travel-year:sd', arm); } catch { /* keeps this visit's draw only */ }
+    try { localStorage.setItem('travel-year:hk', arm); } catch { /* keeps this visit's draw only */ }
   }
   return arm;
 })();
+const HOOK = HK === 'b';
+// The seeded start made no difference in its experiment and is off; ?seed still previews it on this computer.
+const SD = SEED !== null && SEED !== false && SEED !== '0' ? 'b' : 'a';
 const LOCAL_NAMES = ['localhost', '127.0.0.1'].includes(location.hostname);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -117,7 +114,7 @@ const placeNote = (s) => (lang === 'zh' ? [s.zh, countryZh(s.cc)].filter(Boolean
 function sample() {
   const pick = (n) => ({ ...searchCities(n, 1)[0], mode: 'air' });
   const stops = (lang === 'zh' ? ['Taipei', 'Tokyo'] : ['New York', 'London']).map(pick); // one flight to show how it works; the rest is the visitor's
-  return { name: '', year: String(new Date().getFullYear()), format: 'tall', theme: 'day', stops, sample: true };
+  return { name: '', year: THIS_YEAR, format: 'tall', theme: 'day', stops, sample: true };
 }
 // A trip can travel in a link: "#trip=25.048,121.532;35.690,139.692g&year=2026".
 // Only coordinates and a few checked settings are read from it; cities are looked up locally.
@@ -129,7 +126,7 @@ function shareLink() {
   const go = state.stops.map((s) => `${num(s.lat)}_${num(s.lon)}${s.mode === 'ground' ? 'g' : ''}`).join('~');
   const q = new URLSearchParams();
   if (state.name) q.set('name', state.name);
-  if (state.year !== String(new Date().getFullYear())) q.set('year', state.year);
+  q.set('year', state.year); // always written, so a link keeps its year after the calendar turns
   if (state.format !== 'tall') q.set('f', state.format);
   if (state.theme !== 'day') q.set('t', state.theme);
   if ((state.color || 'blue') !== 'blue') q.set('c', state.color);
@@ -158,7 +155,7 @@ function fromLink() {
   const year = q.get('year') || '';
   return {
     name: (q.get('name') || '').slice(0, 40),
-    year: /^\d{1,4}$/.test(year) ? year : String(new Date().getFullYear()),
+    year: /^\d{1,4}$/.test(year) ? year : THIS_YEAR,
     format: FORMATS[q.get('f')] ? q.get('f') : 'tall',
     theme: q.get('t') === 'night' ? 'night' : 'day',
     color: ROUTES[q.get('c')] ? q.get('c') : 'blue',
@@ -365,7 +362,7 @@ function addStop(...cities) {
   state.stops.push(...cities.map((city) => ({ ...city, mode: 'air' })));
   commit({ keepView: !first });
   list.scrollTop = list.scrollHeight;
-  step('city1'); if (first) { step('fresh_city1'); step(`sd_${SD}_city1`); step(`lt_${LT}_city1`); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
+  step('city1'); if (first) { step('fresh_city1'); step(`lt_${LT}_city1`); step(`hk_${HK}_city1`); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
   if (state.stops.length >= 3) step('city3');
   if (cameAsGuest && !state.guest && state.stops.length >= 2) step(`gs_${GS}_route`); // a friend's visitor now has a route of their own
   return first;
@@ -506,7 +503,6 @@ function choose(i) {
     say(missing.length ? t('addedSkipped', { n: cities.length, list: listJoin(missing) }) : t('addedMany', { n: cities.length }));
   } else if (found[i]) { if (addStop(found[i])) say(t('addedFirst', { name: cityName(found[i]) })); }
   else return;
-  step(`sr_${SR}_add`);
   search.value = '';
   bulk = null;
   found = [];
@@ -529,7 +525,7 @@ function missKind(text) {
 }
 let typed = false;
 function lookUp() {
-  if (!typed && search.value.trim().length >= 2) { typed = true; step(`sr_${SR}`); }
+  if (!typed && search.value.trim().length >= 2) { typed = true; }
   bulk = splitItinerary(search.value).length > 1 ? parseItinerary(search.value) : null;
   found = bulk ? [] : searchCities(search.value);
   if (SR === 'b' && !bulk && search.value.trim().length >= (/[^\u0000-\u024f]/.test(search.value) ? 4 : 5)) { // a sentence, or names with spaces between: take the places it names
@@ -537,7 +533,7 @@ function lookUp() {
     if (named.cities.length >= 2 || (!found.length && named.cities.length)) { bulk = named; found = []; }
   }
   clearTimeout(missTimer); // count a miss only once typing has settled: input methods pass through unmatched text
-  if (!bulk && !found.length && search.value.trim().length >= 2) missTimer = setTimeout(() => { step('search_miss'); step(`sr_${SR}_miss`); step(`miss_${missKind(search.value)}`); }, 2500);
+  if (!bulk && !found.length && search.value.trim().length >= 2) missTimer = setTimeout(() => { step('search_miss'); step(`miss_${missKind(search.value)}`); }, 2500);
   active = 0;
   renderResults();
 }
@@ -588,6 +584,7 @@ function renderGuest() {
   const starting = (FIRST || seeded) && Boolean(state.sample) && !on;
   const [head, sub] = on ? guestLines(timeline.stats, state.year, lang, state.name.trim(), WORLD) : seeded ? [t('seedAsk', { name: cityName(home) }), t('seedSub')] : starting ? [t('firstAsk'), t('firstSub')] : [t('heading'), t('intro')];
   document.body.classList.toggle('starting', starting);
+  document.body.classList.toggle('hooked', starting && HOOK);
   const from = starting && !seeded && (home || state.stops[0]);
   $('seedNot').hidden = !seeded;
   if (seeded) $('seedNot').textContent = t('seedNot', { name: cityName(home) });
@@ -595,7 +592,7 @@ function renderGuest() {
   if (from) $('firstGo').textContent = t('firstGo', { name: cityName(from) });
   $('guide').textContent = t(seeded ? 'seedPick' : starting ? 'firstOther' : 'guide');
   document.querySelector('.brand h1').textContent = head;
-  document.querySelector('.brand h1 + p').textContent = sub;
+  document.querySelector('.brand h1 + p').textContent = starting && HOOK ? t('hookSub') : sub;
 }
 function leaveGuest() {
   delete state.guest;
@@ -978,7 +975,7 @@ if (clubOn) {
   $('payItemClub').hidden = false;
   document.querySelector('.pay-lead[data-t="payLead"]').textContent = t('payLeadClub');
   onClub(renderClub);
-  step('visit'); step(`lt_${LT}`); if (state.sample) { step('fresh'); step(`lt_${LT}_fresh`); if (!state.guest) { step(`sd_${SD}`); } }
+  step('visit'); step(`lt_${LT}`); if (state.sample) { step('fresh'); step(`lt_${LT}_fresh`); step(`hk_${HK}`); }
 if (IN_APP) { step('inapp'); if (state.sample) step('fresh_app'); } // opened inside another app's own browser
   if (state.sample) { // where do newcomers who never add a city stop? stayed, touched the page, tried the search box
     setTimeout(() => { if (document.visibilityState === 'visible') step('fresh_5s'); }, 5000);
