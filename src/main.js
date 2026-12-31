@@ -26,6 +26,21 @@ const PHOTOS = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('pho
 // draws a flight; the other half (a) get the first screen as it is. The group is drawn once and kept, and each group's
 // newcomers are counted apart. On this computer ?seed (or ?seed=lon,lat) picks b and ?seed=0 picks a.
 const SEED = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('seed');
+// Another experiment, for people who open a friend's link: half of the browsers (group b) get one large button that
+// starts their own trip from their own city; the other half (a) the two buttons as before. Drawn once and kept, and
+// counted apart. On this computer ?guest=1 picks b and ?guest=0 picks a.
+const GS = (() => {
+  const forced = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('guest');
+  if (forced !== null && forced !== false) return forced === '0' ? 'a' : 'b';
+  let arm = null;
+  try { arm = localStorage.getItem('travel-year:gs'); } catch { /* private mode */ }
+  if (arm !== 'a' && arm !== 'b') {
+    arm = Math.random() < 0.5 ? 'a' : 'b';
+    try { localStorage.setItem('travel-year:gs', arm); } catch { /* keeps this visit's draw only */ }
+  }
+  return arm;
+})();
+const GUEST2 = GS === 'b';
 const SD = (() => {
   if (SEED !== null && SEED !== false) return SEED === '0' ? 'a' : 'b';
   let arm = null;
@@ -289,6 +304,7 @@ function addStop(...cities) {
   list.scrollTop = list.scrollHeight;
   step('city1'); if (first) { step('fresh_city1'); step(`sd_${SD}_city1`); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
   if (state.stops.length >= 3) step('city3');
+  if (cameAsGuest && !state.guest && state.stops.length >= 2) step(`gs_${GS}_route`); // a friend's visitor now has a route of their own
   return first;
 }
 // One tap added a city: say so, with a way back in case the tap was a slip.
@@ -359,7 +375,7 @@ const picker = $('picker');
 let region = lang === 'zh' ? quickPicks[0].region : '美洲'; // English visitors mostly start from the Americas
 let home = null, homeRegion = null, tabChosen = false; // the city nearest the visitor leads its region's buttons
 function setHome([lon, lat]) {
-  if (home || !state.sample) return; // only for someone who has not started yet
+  if (home || !(state.sample || (GUEST2 && state.guest))) return; // only for someone who has not started yet
   home = nearestCity(lon, lat, 3);
   if (!home) return;
   const reach = (g) => Math.min(...g.cities.map((c) => Math.hypot(c.lat - home.lat, ((c.lon - home.lon + 540) % 360) - 180)));
@@ -489,6 +505,10 @@ $('year').value = state.year;
 function renderGuest() {
   const on = Boolean(state.guest);
   $('guest').hidden = !on;
+  const big = on && GUEST2;
+  document.body.classList.toggle('visiting', big);
+  $('guest').classList.toggle('big', big);
+  $('guestOwn').textContent = big && home && !ownTrip() ? t('guestGo', { name: cityName(home) }) : t('guestOwn');
   const seeded = Boolean(state.seed) && Boolean(home) && !on;
   const starting = (FIRST || seeded) && Boolean(state.sample) && !on;
   const [head, sub] = on ? guestLines(timeline.stats, state.year, lang, state.name.trim()) : seeded ? [t('seedAsk', { name: cityName(home) }), t('seedSub')] : starting ? [t('firstAsk'), t('firstSub')] : [t('heading'), t('intro')];
@@ -515,9 +535,9 @@ $('firstGo').addEventListener('click', () => {
   step('first_go'); if (from === home) step('near_pick');
   addOne(from);
 });
-$('guestKeep').addEventListener('click', () => { step('guest_keep'); leaveGuest(); commit(); });
+$('guestKeep').addEventListener('click', () => { step('guest_keep'); step(`gs_${GS}_keep`); leaveGuest(); commit(); });
 $('guestOwn').addEventListener('click', () => {
-  step('guest_own');
+  step('guest_own'); step(`gs_${GS}_own`);
   if (playing) stop();
   const next = ownTrip() || sample();
   for (const key of Object.keys(state)) delete state[key];
@@ -526,8 +546,10 @@ $('guestOwn').addEventListener('click', () => {
   renderGuest();
   commit();
   document.querySelector('.panel').scrollTo({ top: 0 });
+  if (GUEST2 && home && state.sample) { step('guest_go'); addOne(home); } // their own city is the first stop
 });
-if (state.guest) step('guest_shown');
+const cameAsGuest = Boolean(state.guest);
+if (cameAsGuest) { step('guest_shown'); step(`gs_${GS}`); }
 $('name').addEventListener('input', (e) => { state.name = e.target.value; commit({ keepView: true }); });
 $('year').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, ''); state.year = e.target.value; commit({ keepView: true }); });
 

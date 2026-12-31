@@ -34,6 +34,7 @@ const TEXT = {
   firstGo: ['從{name}出發', 'Start from {name}'],
   firstOther: ['或選別的城市：', 'Or pick another city:'],
   guestOwn: ['做我自己的', 'Make my own'],
+  guestGo: ['從{name}出發，做我自己的 ✈', 'Start from {name}: make my own ✈'],
   guestKeep: ['用這條路線改', 'Start from this route'],
   intro: ['加入今年去過的城市，就會畫成一張會動的航線圖。',
     'Add the cities you visited this year and watch them become one animated flight map.'],
