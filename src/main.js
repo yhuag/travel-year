@@ -56,6 +56,21 @@ const SR = (() => {
   return arm;
 })();
 setWideSearch(SR === 'b');
+// A smoothness experiment: for half of the browsers (group b) the preview is drawn at the size the screen shows,
+// not at the download size; pictures and videos keep every pixel. Drawn once and kept, counted apart.
+// On this computer ?lite=1 picks b and ?lite=0 picks a.
+const LT = (() => {
+  const forced = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('lite');
+  if (forced !== null && forced !== false) return forced === '0' ? 'a' : 'b';
+  let arm = null;
+  try { arm = localStorage.getItem('travel-year:lt'); } catch { /* private mode */ }
+  if (arm !== 'a' && arm !== 'b') {
+    arm = Math.random() < 0.5 ? 'a' : 'b';
+    try { localStorage.setItem('travel-year:lt', arm); } catch { /* keeps this visit's draw only */ }
+  }
+  return arm;
+})();
+const LITE = LT === 'b';
 const SD = (() => {
   if (SEED !== null && SEED !== false) return SEED === '0' ? 'a' : 'b';
   let arm = null;
@@ -196,8 +211,19 @@ function idle(now) {
 }
 function startIdle() { if (!idling) { idling = true; requestAnimationFrame(idle); } }
 
+let full = false; // true while a download needs the canvas at its full size
 function paint(t = timeline.still) {
-  const [w, h] = FORMATS[state.format];
+  const [fw, fh] = FORMATS[state.format];
+  let w = fw, h = fh;
+  if (LITE) {
+    // the box the full-size canvas would take on screen; downloads and recordings keep every pixel
+    const stage = canvas.parentElement;
+    const pad = parseFloat((getComputedStyle(canvas).maxWidth.match(/([\d.]+)px/) || [0, 56])[1]);
+    const fit = Math.min(1, (stage.clientWidth - pad) / fw, (stage.clientHeight - pad) / fh);
+    canvas.style.width = `${fw * fit}px`; canvas.style.height = `${fh * fit}px`;
+    const k = full || recording ? 1 : Math.min(1, Math.ceil(fit * Math.min(devicePixelRatio || 1, 3) * 8) / 8);
+    w = Math.round(fw * k); h = Math.round(fh * k);
+  }
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const frame = playing ? frameAt(timeline, t) : stillFrame();
   draw(ctx, w, h, timeline, frame, { ...state, year: /^\d{1,3}$/.test(state.year) ? '' : state.year, localNames: LOCAL_NAMES, lang, pulse: waiting() ? (idleT * 0.6) % 1 : null, mark: isSupporter() ? signature() : SITE, markStyle: isSupporter() ? '' : MARK_TRY, moving: Boolean(dragFrom?.moved) });
@@ -317,7 +343,7 @@ function addStop(...cities) {
   state.stops.push(...cities.map((city) => ({ ...city, mode: 'air' })));
   commit({ keepView: !first });
   list.scrollTop = list.scrollHeight;
-  step('city1'); if (first) { step('fresh_city1'); step(`sd_${SD}_city1`); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
+  step('city1'); if (first) { step('fresh_city1'); step(`sd_${SD}_city1`); step(`lt_${LT}_city1`); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
   if (state.stops.length >= 3) step('city3');
   if (cameAsGuest && !state.guest && state.stops.length >= 2) step(`gs_${GS}_route`); // a friend's visitor now has a route of their own
   return first;
@@ -930,7 +956,7 @@ if (clubOn) {
   $('payItemClub').hidden = false;
   document.querySelector('.pay-lead[data-t="payLead"]').textContent = t('payLeadClub');
   onClub(renderClub);
-  step('visit'); if (state.sample) { step('fresh'); if (!state.guest) { step(`sd_${SD}`); } }
+  step('visit'); step(`lt_${LT}`); if (state.sample) { step('fresh'); step(`lt_${LT}_fresh`); if (!state.guest) { step(`sd_${SD}`); } }
 if (IN_APP) { step('inapp'); if (state.sample) step('fresh_app'); } // opened inside another app's own browser
   if (state.sample) { // where do newcomers who never add a city stop? stayed, touched the page, tried the search box
     setTimeout(() => { if (document.visibilityState === 'visible') step('fresh_5s'); }, 5000);
@@ -954,8 +980,10 @@ step(cameByLink ? 'via_link' : 'via_bare'); step(lang); step(PHONE ? 'phone' : '
 $('png').addEventListener('click', async () => {
   step('tap_image'); // asked for it, whether or not the file then reaches them
   if (playing) stop(); // the picture is the finished poster, not a frame from the middle
-  paint();
-  hand(await makeImage(canvas), fileName('png'), t('imageSaved'));
+  full = true; paint();
+  const picture = await makeImage(canvas);
+  full = false; paint();
+  hand(picture, fileName('png'), t('imageSaved'));
   saved('image');
 });
 $('video').addEventListener('click', async () => {
@@ -965,15 +993,17 @@ $('video').addEventListener('click', async () => {
   if (clubOn && !isSupporter() && !(await mayRecord())) { step('video_blocked'); return openClub(); }
   let recorder;
   try {
+    full = true; paint(); // the recording takes its size from the canvas
     recorder = recordVideo(canvas);
   } catch {
+    full = false; paint();
     return say(t('noVideo'));
   }
   recording = true;
   say(t('recordingNote', { n: Math.ceil(timeline.total) }), timeline.total * 1000);
   let finished = false;
   onStop = async () => {
-    recording = false;
+    recording = false; full = false;
     const blob = await recorder.finish(finished);
     if (blob) { hand(blob, fileName(recorder.ext), t('videoSaved', { ext: recorder.ext.toUpperCase() })); saved('video'); }
     else say(t('recordingCancelled'));
@@ -1080,7 +1110,7 @@ function countFrames() {
     frames++;
     if (now - from < 2000) return requestAnimationFrame(count);
     const fps = (frames * 1000) / (now - from);
-    if (!document.hidden && playing) step(`fps_${fps >= 50 ? 'hi' : fps >= 30 ? 'mid' : fps >= 15 ? 'lo' : 'x'}`);
+    if (!document.hidden && playing) { const smooth = fps >= 50 ? 'hi' : fps >= 30 ? 'mid' : fps >= 15 ? 'lo' : 'x'; step(`fps_${smooth}`); step(`lt_${LT}_${smooth}`); }
   };
   requestAnimationFrame(count);
 }
@@ -1094,3 +1124,5 @@ document.fonts.load("700 100px 'Archivo Variable'").then(() => {
 
 // Local preview only: stand in for the visitor's place, which this computer's backend does not give.
 if (SEED !== null && SEED !== false && SEED !== '0') setHome(/^-?[\d.]+,-?[\d.]+$/.test(SEED) ? SEED.split(',').map(Number) : [121.56, 25.04]);
+
+if (LITE) addEventListener('resize', () => { if (!playing) paint(); });
