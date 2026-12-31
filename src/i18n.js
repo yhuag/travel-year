@@ -25,12 +25,12 @@ const TEXT = {
   photoAdded: ['從 {located} 張帶地點的照片找到 {n} 個城市，已加入', 'Found {n} cities in {located} photos with a location, and added them'],
   photoNoPlace: ['選了 {total} 張，都沒有地點資訊。相簿選擇器常會拿掉地點，試試「改從檔案選」。', 'None of the {total} photos carry a location. Photo pickers often remove it: try “Pick from files instead”.'],
   photoNoCity: ['{located} 張照片有地點，但附近找不到城市。', '{located} photos have a location, but no city was found nearby.'],
-  seedAsk: ['從{name}出發，今年第一站去了哪裡？', 'From {name}: where did you fly first this year?'],
+  seedAsk: ['從{name}出發，{year} 年第一站去了哪裡？', 'From {name}: where did you fly first in {year}?'],
   seedSub: ['點一個城市，飛機就起飛。', 'Tap a city and the plane takes off.'],
   seedPick: ['點一個城市：', 'Tap a city:'],
   seedNot: ['不是從{name}出發？', 'Not starting from {name}?'],
   hookSub: ['加三個城市，看你飛贏麥哲倫，還是輸給樹懶 🦥', 'Add three cities: did you out-fly Magellan, or lose to a sloth? 🦥'],
-  firstAsk: ['你今年從哪裡出發？', 'Where did your year start?'],
+  firstAsk: ['你 {year} 年從哪裡出發？', 'Where did your {year} start?'],
   firstSub: ['點一個城市，馬上畫出你的航線圖。', 'Tap a city and watch your flight map draw itself.'],
   firstGo: ['從{name}出發', 'Start from {name}'],
   firstOther: ['或選別的城市：', 'Or pick another city:'],
@@ -38,8 +38,8 @@ const TEXT = {
   guestOwn: ['做我自己的', 'Make my own'],
   guestGo: ['從{name}出發，做我自己的 ✈', 'Start from {name}: make my own ✈'],
   guestKeep: ['用這條路線改', 'Start from this route'],
-  intro: ['加入今年去過的城市，就會畫成一張會動的航線圖。',
-    'Add the cities you visited this year and watch them become one animated flight map.'],
+  intro: ['加入 {year} 年去過的城市，就會畫成一張會動的航線圖。',
+    'Add the cities you visited in {year} and watch them become one animated flight map.'],
   name: ['我的名字', 'My name'],
   namePlaceholder: ['顯示在圖片上的名字', 'Name shown on the picture'],
   year: ['年份', 'Year'],
@@ -118,7 +118,7 @@ const TEXT = {
   opinionLiked: ['太好了！把連結傳給朋友，讓他們也做一張圖片。', 'Glad to hear it! Send the link to a friend so they can make one too.'],
   opinionSent: ['收到了，謝謝你。', 'Got it, thank you.'],
   opinionLater: ['沒關係，謝謝。', 'No worries, thanks.'],
-  guide: ['你今年從哪裡出發？點一個城市開始。', 'Where did your year start? Tap a city to begin.'],
+  guide: ['你 {year} 年從哪裡出發？點一個城市開始。', 'Where did your {year} start? Tap a city to begin.'],
   addedMany: ['已加入 {n} 個城市', 'Added {n} cities'],
   addedSkipped: ['已加入 {n} 個城市，略過：{list}', 'Added {n} cities, skipped: {list}'],
   bulkAdd: ['一次加入 {n} 個城市', 'Add {n} cities at once'],
@@ -215,10 +215,13 @@ const TEXT = {
   switchLabel: ['Switch to English', '切換成中文'],
 };
 
+// The year the wording speaks of: in January and February people are still making last year's picture.
+const YEAR = String(new Date().getFullYear() - (new Date().getMonth() < 2 ? 1 : 0));
 export function t(key, vars) {
   const pair = TEXT[key];
   let text = pair ? pair[lang === 'zh' ? 0 : 1] : key;
   if (vars) for (const [k, v] of Object.entries(vars)) text = text.replaceAll(`{${k}}`, v);
+  text = text.replaceAll('{year}', YEAR);
   return text;
 }
 export const listJoin = (items) => items.join(lang === 'zh' ? '、' : ', ');
