@@ -5,6 +5,7 @@
 // Preview, PNG export and video export all call the same draw().
 import { geoOrthographic, geoPath, geoGraticule10 } from 'd3-geo';
 import { feature } from 'topojson-client';
+import { rankAmong } from './data/spread.js';
 import landTopo from 'world-atlas/land-50m.json';
 import landCoarseTopo from 'world-atlas/land-110m.json';
 import { rivals } from './data/rivals.js';
@@ -470,7 +471,7 @@ export function globeAt(W, H, fr, x, y) {
   return lonLat([c[0] * z + e[0] * px + n[0] * py, c[1] * z + e[1] * px + n[1] * py, c[2] * z + n[2] * py]);
 }
 
-export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', moving = false, mark = '', markStyle = '', color = 'blue', line = 'solid', lang = 'zh', localNames = false, pulse = null } = {}) {
+export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', moving = false, mark = '', markStyle = '', color = 'blue', line = 'solid', lang = 'zh', localNames = false, world = false, pulse = null } = {}) {
   const T = themed(theme, color);
   const { u, cx, cy, shape } = layout(W, H);
   const R = layout(W, H).R * fr.zoom;
@@ -767,7 +768,7 @@ export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', m
       row(cy - g * rowH, r.name[lang], fmt(r.km), d > 0 ? T.ink : T.sub, 500, 27 * u, a * (d > 0 ? 0.9 : 0.7));
     });
     const rank = rivals.length - below; // 1 = further than everyone
-    row(cy, lang === 'zh' ? `第 ${rank} 名　你` : `#${rank}  You`, fmt(km), accent, 700, 30 * u, 1);
+    row(cy, world ? (lang === 'zh' ? '你' : 'You') : lang === 'zh' ? `第 ${rank} 名　你` : `#${rank}  You`, fmt(km), accent, 700, 30 * u, 1);
     ctx.globalAlpha = 1; ctx.fillStyle = accent; // a tick marking your row
     ctx.fillRect(x1 + 12 * u, cy - 13 * u, 4 * u, 26 * u);
 
@@ -782,7 +783,12 @@ export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', m
       const tail = next ? next.quip[lang] : zh ? '連北極燕鷗的一生都輸給你' : "Even an Arctic tern's lifetime falls short";
       const square = shape === 'square'; // no room above the stamps there, so it sits under the year
       const room = wide ? 470 * u : square ? 430 * u : W - 2 * m;
-      const y = (square ? m + 192 * u : bottom - (wide ? 476 : 300) * u) + (1 - rise) * 18 * u - (markStyle === 'b' && !square ? 44 * u : 0);
+      // among everyone who made one here, not among history's travellers
+      const among = world ? rankAmong(s.km) : null;
+      const place = !among ? '' : zh ? `Travel Year ${nf.format(among.of)} 位旅人中的第 ${nf.format(among.rank)} 名` : `#${nf.format(among.rank)} of ${nf.format(among.of)} Travel Year travellers`;
+      const tight = square || wide; // no room for a third line there, so the quip gives way
+      const up = place && !tight ? 52 * u : 0;
+      const y = (square ? m + 192 * u : bottom - (wide ? 476 : 300) * u) + (1 - rise) * 18 * u - (markStyle === 'b' && !square ? 44 * u : 0) - up;
       const line = (text, yy, color, weight, size) => {
         font(ctx, weight, size);
         const tw = ctx.measureText(text).width;
@@ -791,8 +797,14 @@ export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', m
         ctx.strokeText(text, m, yy); ctx.fillStyle = color; ctx.fillText(text, m, yy);
       };
       ctx.globalAlpha = e; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      line(head, y, T.ink, 650, (square ? 34 : 40) * u);
-      line(tail, y + (square ? 36 : 42) * u, T.ink, 500, 26 * u);
+      if (place) {
+        line(place, y, accent, 700, (tight ? 34 : 44) * u);
+        line(head, y + (tight ? 40 : 50) * u, T.ink, 650, (tight ? 28 : 32) * u);
+        if (!tight) line(tail, y + 88 * u, T.ink, 500, 24 * u);
+      } else {
+        line(head, y, T.ink, 650, (square ? 34 : 40) * u);
+        line(tail, y + (square ? 36 : 42) * u, T.ink, 500, 26 * u);
+      }
       if (markStyle === 'b' && mark) line(`${zh ? '換你了 → ' : 'Your turn → '}${mark}`, y + (square ? 74 : 86) * u, T.inks[0], 650, 27 * u);
     }
     ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
