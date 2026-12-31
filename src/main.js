@@ -12,6 +12,7 @@ import { STORE_SETUP, supporterOffered, isSupporter, signature, setSignature, un
 import { cameByLink, source, clubOn, club, onClub, hello, made, mayRecord, newGift, inviteParam, videoOpen, step, sendNote } from './club.js';
 
 import { captionLine, guestLines } from './caption.js';
+import { rankAmong } from './data/spread.js';
 const MARK_TRY = /^localhost$/.test(location.hostname) ? new URLSearchParams(location.search).get('mark') || '' : ''; // local preview only
 const FORMATS = { tall: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
 const STORE = 'travel-year:v1';
@@ -86,6 +87,12 @@ const WR = (() => {
   return arm;
 })();
 const WORLD = WR === 'b';
+// Counted for both groups, and again by which half of all travellers the trip falls in (hi = the farther half).
+function wr(what) {
+  step(`wr_${WR}_${what}`);
+  const { rank, of } = rankAmong(timeline.stats.km);
+  step(`wr_${WR}_${rank * 2 <= of ? 'hi' : 'lo'}_${what}`);
+}
 const SD = (() => {
   if (SEED !== null && SEED !== false) return SEED === '0' ? 'a' : 'b';
   let arm = null;
@@ -254,7 +261,7 @@ function tick(now) {
   paint(Math.min(t, timeline.total));
   if (t >= timeline.total) {
     const own = !state.sample && !recording && !glimpse;
-    if (own) { step('watched'); step(`wr_${WR}_watched`); } // saw their own trip through to the end
+    if (own) { step('watched'); wr('watched'); } // saw their own trip through to the end
     else if (state.sample && !glimpse) step('fresh_watched'); // a newcomer let the sample play to the end
     const full = document.body.classList.contains('watching');
     stop();
@@ -682,7 +689,7 @@ const watch = () => { if (playing) return stop(); document.body.classList.add('w
 $('play').addEventListener('click', () => { step('play'); watch(); });
 $('stagePlay').addEventListener('click', () => { step('play'); watch(); });
 $('share').addEventListener('click', async () => {
-  step('share'); step(`wr_${WR}_share`);
+  step('share'); wr('share');
   copy(shareLink(), t('copied'));
 });
 // ---- handing over the file
@@ -743,7 +750,7 @@ $('saveShare').addEventListener('click', async () => {
     const text = timeline.legs.length ? caption() : '';
     const withText = text && navigator.canShare({ files, text });
     if (text) navigator.clipboard?.writeText(text).catch(() => {}); // some apps keep the file and drop the words
-    if (withText) { step('share_text'); step(`wr_${WR}_share`); }
+    if (withText) { step('share_text'); wr('share'); }
     await navigator.share(withText ? { files, text } : { files });
   } catch (err) {
     if (err.name !== 'AbortError') $('saveTip').textContent = t('shareBlocked');
@@ -884,7 +891,7 @@ async function copy(text, done) {
 $('clubOpen').addEventListener('click', openClub);
 $('clubClose').addEventListener('click', () => { clubSheet.hidden = true; });
 $('clubSupport').addEventListener('click', () => { clubSheet.hidden = true; openPay(); });
-$('clubCopy').addEventListener('click', async () => { step('share'); step(`wr_${WR}_share`); await copy(shareLink(), t('clubCopied')); clubSheet.hidden = true; });
+$('clubCopy').addEventListener('click', async () => { step('share'); wr('share'); await copy(shareLink(), t('clubCopied')); clubSheet.hidden = true; });
 $('giftMake').addEventListener('click', async () => {
   const token = await newGift();
   if (!token) return renderClub();
@@ -894,7 +901,7 @@ $('giftMake').addEventListener('click', async () => {
 });
 // A saved picture or video counts the trip on the board, and settles a friend's invite.
 async function saved(kind) {
-  step(kind); step(`wr_${WR}_save`);
+  step(kind); wr('save');
   if (kind === 'video' && !isSupporter()) { // how many make a second video inside the 24 hours one pass opens
     const last = Number(localStorage.getItem('travel-year:video-at')) || 0;
     if (Date.now() - last < 24 * 60 * 60 * 1000) step('video_again');
@@ -924,7 +931,7 @@ function offerLink() {
 $('spreadCopy').append(document.createElement('span'));
 $('spreadSkip').addEventListener('click', () => { $('spread').hidden = true; setTimeout(askOpinion, 900); });
 $('spreadCopy').addEventListener('click', async () => {
-  step('spread_copy'); step('share'); step(`wr_${WR}_share`);
+  step('spread_copy'); step('share'); wr('share');
   try { await navigator.clipboard.writeText(shareLink()); }
   catch { $('spread').hidden = true; return copy(shareLink(), t('copied')); }
   $('spreadQ').textContent = t('spreadDone');
@@ -950,7 +957,7 @@ $('opinionSkip').addEventListener('click', closeOpinion);
 $('opinionYes').addEventListener('click', () => {
   step('like');
   closeOpinion();
-  say(t('opinionLiked'), 9000, { label: t('share'), run: () => { step('share'); step(`wr_${WR}_share`); copy(shareLink(), t('copied')); } });
+  say(t('opinionLiked'), 9000, { label: t('share'), run: () => { step('share'); wr('share'); copy(shareLink(), t('copied')); } });
 });
 $('opinionNo').addEventListener('click', () => {
   step('meh');
