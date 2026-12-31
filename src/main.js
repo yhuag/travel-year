@@ -3,7 +3,7 @@ import './style.css';
 import Sortable from 'sortablejs';
 import { ROUTES } from './render.js';
 import { readPlaces } from './photos.js';
-import { searchCities, parseItinerary, splitItinerary, countryZh, countryEn, quickPicks, nearestCity, cityAt } from './cities.js';
+import { searchCities, parseItinerary, splitItinerary, countryZh, countryEn, quickPicks, nearestCity, cityAt, loadMore, setWideSearch } from './cities.js';
 import { buildTimeline, frameAt, draw, globeAt } from './render.js';
 import { vec, lonLat, angle, clamp, EARTH_KM } from './geo.js';
 import { download, makeImage, recordVideo } from './export.js';
@@ -41,6 +41,21 @@ const GS = (() => {
   return arm;
 })();
 const GUEST2 = GS === 'b';
+// A search experiment: for half of the browsers (group b) the box also knows Japanese and Korean names, sights,
+// every airport code, and picks the places out of a sentence. Drawn once and kept, counted apart.
+// On this computer ?search=1 picks b and ?search=0 picks a.
+const SR = (() => {
+  const forced = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('search');
+  if (forced !== null && forced !== false) return forced === '0' ? 'a' : 'b';
+  let arm = null;
+  try { arm = localStorage.getItem('travel-year:sr'); } catch { /* private mode */ }
+  if (arm !== 'a' && arm !== 'b') {
+    arm = Math.random() < 0.5 ? 'a' : 'b';
+    try { localStorage.setItem('travel-year:sr', arm); } catch { /* keeps this visit's draw only */ }
+  }
+  return arm;
+})();
+setWideSearch(SR === 'b');
 const SD = (() => {
   if (SEED !== null && SEED !== false) return SEED === '0' ? 'a' : 'b';
   let arm = null;
@@ -433,7 +448,7 @@ function renderResults() {
   results.innerHTML = found.length
     ? found.map((c, i) => `<li role="option" data-i="${i}" aria-selected="${i === active}">
         <span>${esc(c.name)}${lang === 'zh' && c.zh ? ` <small>${esc(c.zh)}</small>` : ''}</span><small>${esc(lang === 'zh' ? countryZh(c.cc) : countryEn(c.cc))}</small></li>`).join('')
-    : `<li class="none">${t('notFound')}</li>`;
+    : `<li class="none">${t(SR === 'b' && missKind(search.value) === 'flight' ? 'flightHint' : 'notFound')}</li>`;
 }
 function choose(i) {
   if (bulk) {
@@ -443,6 +458,7 @@ function choose(i) {
     say(missing.length ? t('addedSkipped', { n: cities.length, list: listJoin(missing) }) : t('addedMany', { n: cities.length }));
   } else if (found[i]) { if (addStop(found[i])) say(t('addedFirst', { name: cityName(found[i]) })); }
   else return;
+  step(`sr_${SR}_add`);
   search.value = '';
   bulk = null;
   found = [];
@@ -463,11 +479,17 @@ function missKind(text) {
   if (/^[\p{Script=Latin}\s.'’-]+$/u.test(q)) return q.length <= 4 ? 'latin4' : 'latin';
   return 'other';
 }
+let typed = false;
 function lookUp() {
+  if (!typed && search.value.trim().length >= 2) { typed = true; step(`sr_${SR}`); }
   bulk = splitItinerary(search.value).length > 1 ? parseItinerary(search.value) : null;
   found = bulk ? [] : searchCities(search.value);
+  if (SR === 'b' && !bulk && search.value.trim().length >= (/[^\u0000-\u024f]/.test(search.value) ? 4 : 5)) { // a sentence, or names with spaces between: take the places it names
+    const named = parseItinerary(search.value);
+    if (named.cities.length >= 2 || (!found.length && named.cities.length)) { bulk = named; found = []; }
+  }
   clearTimeout(missTimer); // count a miss only once typing has settled: input methods pass through unmatched text
-  if (!bulk && !found.length && search.value.trim().length >= 2) missTimer = setTimeout(() => { step('search_miss'); step(`miss_${missKind(search.value)}`); }, 2500);
+  if (!bulk && !found.length && search.value.trim().length >= 2) missTimer = setTimeout(() => { step('search_miss'); step(`sr_${SR}_miss`); step(`miss_${missKind(search.value)}`); }, 2500);
   active = 0;
   renderResults();
 }
@@ -495,6 +517,11 @@ results.addEventListener('mousedown', (e) => {
 });
 search.addEventListener('blur', () => { results.hidden = true; });
 search.addEventListener('focus', renderResults);
+if (SR === 'b') { // the larger search data arrives the first time the box is used
+  const fetchMore = () => loadMore().then(() => { if (search.value.trim()) lookUp(); });
+  search.addEventListener('focus', fetchMore, { once: true });
+  search.addEventListener('input', fetchMore, { once: true });
+}
 
 // ---------------------------------------------------------------- name, year, format, theme
 

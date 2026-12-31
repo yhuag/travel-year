@@ -33,6 +33,7 @@ const TEXT = {
   firstSub: ['點一個城市，馬上畫出你的航線圖。', 'Tap a city and watch your flight map draw itself.'],
   firstGo: ['從{name}出發', 'Start from {name}'],
   firstOther: ['或選別的城市：', 'Or pick another city:'],
+  flightHint: ['\u822a\u73ed\u865f\u78bc\u9084\u67e5\u4e0d\u5230\u822a\u7dda\u3002\u8acb\u8f38\u5165\u8d77\u8a16\u57ce\u5e02\u6216\u6a5f\u5834\u4ee3\u78bc\uff0c\u4f8b\u5982 TPE-NRT', 'We can\u2019t look up flight numbers yet. Type the two cities or airport codes, like TPE-NRT'],
   guestOwn: ['做我自己的', 'Make my own'],
   guestGo: ['從{name}出發，做我自己的 ✈', 'Start from {name}: make my own ✈'],
   guestKeep: ['用這條路線改', 'Start from this route'],
