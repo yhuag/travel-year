@@ -292,6 +292,8 @@ button[data-icon] { display: inline-flex; align-items: center; justify-content: 
 .first-go::after { content: '✈'; font-size: 16px; }
 .first-go:hover { background: #1941b8; }
 .first-go[hidden] { display: none; }
+.seed-not { margin-top: 8px; padding: 0; border: 0; background: none; font-size: 13px; color: var(--sub); text-decoration: underline; }
+.seed-not[hidden] { display: none; }
 /* A newcomer's first screen: one question, one button, a few other cities. Everything else waits for the first city. */
 body.starting .order-tip, body.starting #stops, body.starting #empty, body.starting .list-actions, body.starting .who, body.starting .output { display: none; }
 body.starting .guide { margin: 0; color: var(--sub); font-weight: 500; }

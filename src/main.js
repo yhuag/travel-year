@@ -16,34 +16,26 @@ const MARK_TRY = /^localhost$/.test(location.hostname) ? new URLSearchParams(loc
 const FORMATS = { tall: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
 const STORE = 'travel-year:v1';
 // City names on the picture in the reader's language: previewed on this computer only until it is approved.
-// An experiment: half of the browsers get a simpler first screen (group b), the other half the usual one (a).
-// The group is drawn once and kept, and each group's newcomers are counted apart. On this computer ?first=1 or ?first=0 picks one.
-const ARM = (() => {
-  const forced = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('first');
-  if (forced !== null && forced !== false) return forced === '0' ? 'a' : 'b';
+const ON_THIS_COMPUTER = ['localhost', '127.0.0.1'].includes(location.hostname);
+// The simpler first screen won its experiment (34% of newcomers added a city, against 24%): every newcomer gets it now.
+const FIRST = true;
+// Adding cities from photos did not help in its experiment, and half of the photos carried no place: it is off.
+// On this computer ?photos=1 shows it.
+const PHOTOS = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('photos') === '1';
+// An experiment: for half of the browsers (group b) a newcomer's own city is already on the map, so their first tap
+// draws a flight; the other half (a) get the first screen as it is. The group is drawn once and kept, and each group's
+// newcomers are counted apart. On this computer ?seed (or ?seed=lon,lat) picks b and ?seed=0 picks a.
+const SEED = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('seed');
+const SD = (() => {
+  if (SEED !== null && SEED !== false) return SEED === '0' ? 'a' : 'b';
   let arm = null;
-  try { arm = localStorage.getItem('travel-year:arm'); } catch { /* private mode */ }
+  try { arm = localStorage.getItem('travel-year:sd'); } catch { /* private mode */ }
   if (arm !== 'a' && arm !== 'b') {
     arm = Math.random() < 0.5 ? 'a' : 'b';
-    try { localStorage.setItem('travel-year:arm', arm); } catch { /* keeps this visit's draw only */ }
+    try { localStorage.setItem('travel-year:sd', arm); } catch { /* keeps this visit's draw only */ }
   }
   return arm;
 })();
-const FIRST = ARM === 'b';
-// A second experiment, drawn apart from the first screen's: half of the browsers can add cities from their photos.
-// On this computer ?photos=1 or ?photos=0 picks one.
-const PHOTOS = (() => {
-  const forced = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('photos');
-  if (forced !== null && forced !== false) return forced !== '0';
-  let arm = null;
-  try { arm = localStorage.getItem('travel-year:photos'); } catch { /* private mode */ }
-  if (arm !== 'on' && arm !== 'off') {
-    arm = Math.random() < 0.5 ? 'on' : 'off';
-    try { localStorage.setItem('travel-year:photos', arm); } catch { /* keeps this visit's draw only */ }
-  }
-  return arm === 'on';
-})();
-const PH = PHOTOS ? 'ph_on' : 'ph_off';
 const LOCAL_NAMES = ['localhost', '127.0.0.1'].includes(location.hostname);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -115,7 +107,7 @@ function load() {
   if (shared) return shared;
   try {
     const s = JSON.parse(localStorage.getItem(STORE));
-    if (s && Array.isArray(s.stops) && FORMATS[s.format]) return s;
+    if (s && Array.isArray(s.stops) && FORMATS[s.format] && !s.seed) return s; // a guessed start is never kept
   } catch { /* fall through to the sample trip */ }
   return sample();
 }
@@ -142,7 +134,7 @@ function ownTrip() {
 function commit({ keepView = false } = {}) {
   // Editing a friend's trip makes it the visitor's, unless they already have one of their own to lose.
   if (state.guest && !ownTrip()) leaveGuest();
-  if (!state.guest) localStorage.setItem(STORE, JSON.stringify(state));
+  if (!state.guest && !state.seed) localStorage.setItem(STORE, JSON.stringify(state));
   timeline = buildTimeline(state.stops);
   if (!keepView) manual = null;
   hideNext();
@@ -159,14 +151,26 @@ function commit({ keepView = false } = {}) {
 function stillFrame() {
   const frame = frameAt(timeline, timeline.still);
   if (manual) frame.center = manual;
+  else if (waiting()) frame.center = vec(home.lon + 18 * Math.sin(idleT * 0.3), home.lat); // the globe sways while it waits
   return frame;
 }
+
+// A newcomer whose city is already on the map: the globe sways slowly and the city pulses until they tap.
+let idleT = 0, idling = false;
+const waiting = () => Boolean(state.seed) && Boolean(home) && !playing;
+function idle(now) {
+  if (!waiting() || matchMedia('(prefers-reduced-motion: reduce)').matches) { idling = false; return; }
+  idleT = now / 1000;
+  paint();
+  requestAnimationFrame(idle);
+}
+function startIdle() { if (!idling) { idling = true; requestAnimationFrame(idle); } }
 
 function paint(t = timeline.still) {
   const [w, h] = FORMATS[state.format];
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const frame = playing ? frameAt(timeline, t) : stillFrame();
-  draw(ctx, w, h, timeline, frame, { ...state, year: /^\d{1,3}$/.test(state.year) ? '' : state.year, localNames: LOCAL_NAMES, lang, mark: isSupporter() ? signature() : SITE, markStyle: isSupporter() ? '' : MARK_TRY, moving: Boolean(dragFrom?.moved) });
+  draw(ctx, w, h, timeline, frame, { ...state, year: /^\d{1,3}$/.test(state.year) ? '' : state.year, localNames: LOCAL_NAMES, lang, pulse: waiting() ? (idleT * 0.6) % 1 : null, mark: isSupporter() ? signature() : SITE, markStyle: isSupporter() ? '' : MARK_TRY, moving: Boolean(dragFrom?.moved) });
 }
 
 function tick(now) {
@@ -279,17 +283,18 @@ Sortable.create(list, {
 // returns true when that happened.
 function addStop(...cities) {
   const first = Boolean(state.sample);
-  if (first) { state.stops = []; delete state.sample; }
+  if (first) { if (!state.seed) state.stops = []; delete state.sample; delete state.seed; }
   state.stops.push(...cities.map((city) => ({ ...city, mode: 'air' })));
   commit({ keepView: !first });
   list.scrollTop = list.scrollHeight;
-  step('city1'); if (first) { step('fresh_city1'); step(`ab_${ARM}_city1`); step(`${PH}_city1`); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
+  step('city1'); if (first) { step('fresh_city1'); step(`sd_${SD}_city1`); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
   if (state.stops.length >= 3) step('city3');
   return first;
 }
 // One tap added a city: say so, with a way back in case the tap was a slip.
 function addOne(city) {
-  const first = addStop(city);
+  const seeded = Boolean(state.seed);
+  const first = addStop(city) && !seeded;
   const stop = state.stops.at(-1);
   // Show the flight this city just added, then settle on the finished picture.
   const leg = timeline.legs.at(-1);
@@ -361,6 +366,7 @@ function setHome([lon, lat]) {
   homeRegion = quickPicks.reduce((a, b) => (reach(b) < reach(a) ? b : a)).region;
   if (!tabChosen) region = homeRegion;
   step('near_shown');
+  if (SD === 'b' && !state.guest) { if (playing) stop(); step('sd_shown'); state.stops = [{ ...home, mode: 'air' }]; state.seed = true; commit(); startIdle(); }
   renderPicker();
   renderGuest();
 }
@@ -369,7 +375,8 @@ function renderPicker() {
   for (const s of state.stops) if (!mine.some((c) => c.name === s.name && c.cc === s.cc)) mine.push(s);
   const groups = [...(mine.length && !state.sample ? [{ region: 'mine', cities: mine.slice(0, 12) }] : []), ...quickPicks];
   const open = groups.find((g) => g.region === region) || groups[0];
-  const cities = home && open.region === homeRegion ? [home, ...open.cities.filter((c) => c !== home)] : open.cities;
+  const same = (c) => home && c.name === home.name && c.cc === home.cc;
+  const cities = state.seed ? open.cities.filter((c) => !same(c)) : home && open.region === homeRegion ? [home, ...open.cities.filter((c) => c !== home)] : open.cities;
   picker.classList.toggle('first', !!state.sample);
   picker.innerHTML = `<div class="tabs" role="tablist">${groups.map((g) =>
     `<button type="button" role="tab" data-region="${g.region}" aria-selected="${g === open}">${g.region === 'mine' ? t('mine') : t(`region.${g.region}`)}</button>`).join('')}</div>
@@ -469,13 +476,16 @@ $('year').value = state.year;
 function renderGuest() {
   const on = Boolean(state.guest);
   $('guest').hidden = !on;
-  const starting = FIRST && Boolean(state.sample) && !on;
-  const [head, sub] = on ? guestLines(timeline.stats, state.year, lang, state.name.trim()) : starting ? [t('firstAsk'), t('firstSub')] : [t('heading'), t('intro')];
+  const seeded = Boolean(state.seed) && Boolean(home) && !on;
+  const starting = (FIRST || seeded) && Boolean(state.sample) && !on;
+  const [head, sub] = on ? guestLines(timeline.stats, state.year, lang, state.name.trim()) : seeded ? [t('seedAsk', { name: cityName(home) }), t('seedSub')] : starting ? [t('firstAsk'), t('firstSub')] : [t('heading'), t('intro')];
   document.body.classList.toggle('starting', starting);
-  const from = starting && (home || state.stops[0]);
+  const from = starting && !seeded && (home || state.stops[0]);
+  $('seedNot').hidden = !seeded;
+  if (seeded) $('seedNot').textContent = t('seedNot', { name: cityName(home) });
   $('firstGo').hidden = !from;
   if (from) $('firstGo').textContent = t('firstGo', { name: cityName(from) });
-  $('guide').textContent = t(starting ? 'firstOther' : 'guide');
+  $('guide').textContent = t(seeded ? 'seedPick' : starting ? 'firstOther' : 'guide');
   document.querySelector('.brand h1').textContent = head;
   document.querySelector('.brand h1 + p').textContent = sub;
 }
@@ -485,6 +495,8 @@ function leaveGuest() {
   $('name').value = '';
   renderGuest();
 }
+// The guess was wrong: back to the sample and an open choice.
+$('seedNot').addEventListener('click', () => { step('seed_not'); Object.assign(state, { stops: sample().stops, sample: true }); delete state.seed; commit(); renderPicker(); renderGuest(); });
 $('firstGo').addEventListener('click', () => {
   const from = home || state.stops[0];
   step('first_go'); if (from === home) step('near_pick');
@@ -856,7 +868,7 @@ if (clubOn) {
   $('payItemClub').hidden = false;
   document.querySelector('.pay-lead[data-t="payLead"]').textContent = t('payLeadClub');
   onClub(renderClub);
-  step('visit'); if (state.sample) { step('fresh'); if (!state.guest) { step(`ab_${ARM}`); step(PH); } }
+  step('visit'); if (state.sample) { step('fresh'); if (!state.guest) { step(`sd_${SD}`); } }
 if (IN_APP) { step('inapp'); if (state.sample) step('fresh_app'); } // opened inside another app's own browser
   if (state.sample) { // where do newcomers who never add a city stop? stayed, touched the page, tried the search box
     setTimeout(() => { if (document.visibilityState === 'visible') step('fresh_5s'); }, 5000);
@@ -999,3 +1011,6 @@ document.fonts.load("700 100px 'Archivo Variable'").then(() => {
   sessionStorage.removeItem('travel-year:still');
   if (timeline.legs.length && !still && !matchMedia('(prefers-reduced-motion: reduce)').matches) play();
 });
+
+// Local preview only: stand in for the visitor's place, which this computer's backend does not give.
+if (SEED !== null && SEED !== false && SEED !== '0') setHome(/^-?[\d.]+,-?[\d.]+$/.test(SEED) ? SEED.split(',').map(Number) : [121.56, 25.04]);

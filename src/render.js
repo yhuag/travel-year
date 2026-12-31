@@ -470,7 +470,7 @@ export function globeAt(W, H, fr, x, y) {
   return lonLat([c[0] * z + e[0] * px + n[0] * py, c[1] * z + e[1] * px + n[1] * py, c[2] * z + n[2] * py]);
 }
 
-export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', moving = false, mark = '', markStyle = '', color = 'blue', line = 'solid', lang = 'zh', localNames = false } = {}) {
+export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', moving = false, mark = '', markStyle = '', color = 'blue', line = 'solid', lang = 'zh', localNames = false, pulse = null } = {}) {
   const T = themed(theme, color);
   const { u, cx, cy, shape } = layout(W, H);
   const R = layout(W, H).R * fr.zoom;
@@ -530,6 +530,15 @@ export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', m
     if (q[2] <= 0.02) return;
     const [x, y] = toScreen(q);
     dots.push({ i, x, y, z: q[2] });
+    if (pulse !== null && i === 0) { // the waiting start: two rings breathe out from it, and the dot is larger
+      for (const k of [pulse, (pulse + 0.5) % 1]) {
+        ctx.beginPath(); ctx.arc(x, y, (16 + 120 * k) * u, 0, 7);
+        ctx.globalAlpha = 0.6 * (1 - k); ctx.lineWidth = 5 * u; ctx.strokeStyle = T.route; ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      ctx.beginPath(); ctx.arc(x, y, 20 * u, 0, 7); ctx.fillStyle = T.halo; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 13 * u, 0, 7); ctx.fillStyle = T.route; ctx.fill();
+      return;
+    }
     ctx.beginPath(); ctx.arc(x, y, 7 * u, 0, 7); ctx.fillStyle = T.halo; ctx.fill();
     ctx.beginPath(); ctx.arc(x, y, 4 * u, 0, 7); ctx.fillStyle = T.route; ctx.fill();
   });
