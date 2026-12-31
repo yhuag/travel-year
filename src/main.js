@@ -1066,12 +1066,30 @@ renderList();
 renderPicker();
 renderControls();
 paint();
+// How fast the page was, counted in buckets: only the bucket is sent, never a time or anything about the device.
+{ // from the tap on the link until this file has run and the first picture is drawn
+  const ready = performance.now() / 1000;
+  step(`ld_${ready < 1 ? '1' : ready < 2 ? '2' : ready < 4 ? '4' : ready < 8 ? '8' : 'x'}`);
+}
+// ...and how smoothly the first two seconds of the opening animation ran.
+function countFrames() {
+  if (document.hidden) return;
+  let frames = 0;
+  const from = performance.now();
+  const count = (now) => {
+    frames++;
+    if (now - from < 2000) return requestAnimationFrame(count);
+    const fps = (frames * 1000) / (now - from);
+    if (!document.hidden && playing) step(`fps_${fps >= 50 ? 'hi' : fps >= 30 ? 'mid' : fps >= 15 ? 'lo' : 'x'}`);
+  };
+  requestAnimationFrame(count);
+}
 // Open with the animation rather than a still picture, unless the person prefers less motion.
 document.fonts.load("700 100px 'Archivo Variable'").then(() => {
   paint();
   const still = sessionStorage.getItem('travel-year:still'); // the page reloaded only to change language
   sessionStorage.removeItem('travel-year:still');
-  if (timeline.legs.length && !still && !matchMedia('(prefers-reduced-motion: reduce)').matches) play();
+  if (timeline.legs.length && !still && !matchMedia('(prefers-reduced-motion: reduce)').matches) { play(); countFrames(); }
 });
 
 // Local preview only: stand in for the visitor's place, which this computer's backend does not give.
