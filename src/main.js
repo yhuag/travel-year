@@ -7,6 +7,7 @@ import { searchCities, parseItinerary, splitItinerary, countryZh, countryEn, qui
 import { buildTimeline, frameAt, draw, globeAt } from './render.js';
 import { vec, lonLat, angle, clamp, EARTH_KM } from './geo.js';
 import { download, makeImage, recordVideo } from './export.js';
+import { makeScore } from './sound.js';
 import { lang, setLang, t, listJoin, cityName, translatePage } from './i18n.js';
 import { STORE_SETUP, supporterOffered, isSupporter, signature, setSignature, unlock, supporterKey } from './supporter.js';
 import { cameByLink, source, clubOn, club, onClub, hello, made, mayRecord, newGift, inviteParam, videoOpen, step, sendNote } from './club.js';
@@ -78,9 +79,24 @@ const WR = (() => {
   return arm;
 })();
 const WORLD = WR === 'b';
+// A sound experiment: for half of the browsers (group b) a recorded video carries a soundtrack made in the
+// browser (src/sound.js). Drawn once and kept, counted apart. On this computer ?sound=1 picks b and ?sound=0 picks a.
+const SN = (() => {
+  const forced = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('sound');
+  if (forced !== null && forced !== false) return forced === '0' ? 'a' : 'b';
+  let arm = null;
+  try { arm = localStorage.getItem('travel-year:sn'); } catch { /* private mode */ }
+  if (arm !== 'a' && arm !== 'b') {
+    arm = Math.random() < 0.5 ? 'a' : 'b';
+    try { localStorage.setItem('travel-year:sn', arm); } catch { /* keeps this visit's draw only */ }
+  }
+  return arm;
+})();
+const SOUND = SN === 'b';
 // Counted for both groups, and again by which half of all travellers the trip falls in (hi = the farther half).
 function wr(what) {
   step(`wr_${WR}_${what}`);
+  step(`sn_${SN}_${what}`);
   const { rank, of } = rankAmong(timeline.stats.km);
   step(`wr_${WR}_${rank * 2 <= of ? 'hi' : 'lo'}_${what}`);
 }
@@ -1037,10 +1053,13 @@ $('video').addEventListener('click', async () => {
   if (playing) stop(); // the preview makes way for the recording
   step('tap_video');
   if (clubOn && !isSupporter() && !(await mayRecord())) { step('video_blocked'); return openClub(); }
-  let recorder;
+  let recorder, score = null;
   try {
     full = true; paint(); // the recording takes its size from the canvas
-    recorder = recordVideo(canvas);
+    if (SOUND) { try { score = makeScore(timeline, COVER); } catch { score = null; } }
+    try { recorder = recordVideo(canvas, 30, score && score.track); }
+    catch (e) { if (!score) throw e; score.stop(); score = null; recorder = recordVideo(canvas); } // no format for sound here: a silent video, as before
+    if (SOUND) step(score ? 'sn_b_on' : 'sn_b_off');
   } catch {
     full = false; paint();
     return say(t('noVideo'));
@@ -1051,14 +1070,17 @@ $('video').addEventListener('click', async () => {
   onStop = async () => {
     recording = false; full = false;
     const blob = await recorder.finish(finished);
-    if (blob) { hand(blob, fileName(recorder.ext), t('videoSaved', { ext: recorder.ext.toUpperCase() })); saved('video'); }
+    if (score) score.stop();
+    if (blob) { hand(blob, fileName(recorder.ext), t('videoSaved', { ext: recorder.ext.toUpperCase() })); saved('video'); step(`sn_${SN}_video`); }
     else say(t('recordingCancelled'));
   };
   play();
   const total = timeline.total + COVER;
+  let frames = 0; // how smoothly this device drew while recording, counted in three buckets
   const watch = () => {
     if (!recording) return;
-    if ((performance.now() - playStart) / 1000 >= total - 0.05) finished = true;
+    frames++;
+    if ((performance.now() - playStart) / 1000 >= total - 0.05) { finished = true; const fps = frames / total; step(`sn_${SN}_rec_${fps >= 45 ? 'hi' : fps >= 24 ? 'mid' : 'lo'}`); }
     else requestAnimationFrame(watch);
   };
   requestAnimationFrame(watch);

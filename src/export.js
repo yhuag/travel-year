@@ -16,11 +16,16 @@ export function makeImage(canvas) {
 
 // Records whatever is drawn on the canvas from now until finish() is called.
 // MP4 where the browser can encode it (Safari, recent Chrome), WebM otherwise.
-export function recordVideo(canvas, fps = 30) {
-  const types = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+// With an audio track the file carries sound, in the formats that can hold both.
+export function recordVideo(canvas, fps = 30, audio = null) {
+  const types = audio
+    ? ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
+    : ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
   const mimeType = types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
   if (!mimeType) throw new Error('MediaRecorder is not available');
-  const recorder = new MediaRecorder(canvas.captureStream(fps), { mimeType, videoBitsPerSecond: 12_000_000 });
+  const stream = canvas.captureStream(fps);
+  if (audio) stream.addTrack(audio);
+  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 12_000_000, ...(audio ? { audioBitsPerSecond: 128_000 } : {}) });
   const chunks = [];
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   recorder.start();
