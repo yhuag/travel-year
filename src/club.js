@@ -87,6 +87,17 @@ function reported() {
   return { day, done: [] };
 }
 const takeSteps = () => queue.splice(0);
+// Browsers driven by a program (link scanners, test tools) are not visitors: they are counted once as 'auto' and
+// nothing else. So is a browser that once opened the page with ?nocount=1, which is how our own testing stays out.
+const QUIET = (() => {
+  try {
+    const asked = new URLSearchParams(location.search).get('nocount');
+    if (asked === '1') localStorage.setItem('travel-year:nocount', '1');
+    if (asked === '0') localStorage.removeItem('travel-year:nocount');
+    if (localStorage.getItem('travel-year:nocount')) return 'own';
+  } catch { /* private mode */ }
+  return navigator.webdriver || /HeadlessChrome|Lighthouse|bot\b|crawl|spider|facebookexternalhit|meta-external/i.test(navigator.userAgent) ? 'auto' : '';
+})();
 function flushSteps() {
   clearTimeout(flushTimer);
   if (!clubOn || !queue.length) return;
@@ -97,6 +108,7 @@ function flushSteps() {
 const BY_LANG = ['fresh', 'fresh_city1', 'city3', 'watched', 'image', 'video', 'share', 'via_link'];
 export function step(name) {
   if (!clubOn) return;
+  if (QUIET && name !== QUIET) return;
   if (BY_LANG.includes(name)) step(`${name}_${lang}`);
   const kept = reported();
   if (kept.done.includes(name)) return;
@@ -157,3 +169,4 @@ export async function newGift() {
 export const inviteParam = () => (clubOn ? (club && club.code) || myCode() : '');
 // Does the next video cost something the visitor may not have?
 export const videoOpen = () => !club || club.supporter || club.passUntil > Date.now();
+if (QUIET) step(QUIET); // 'auto' or 'own': how many of these there are, and nothing more about them

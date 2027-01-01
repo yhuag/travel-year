@@ -242,7 +242,8 @@ function tick(now) {
   paint(Math.min(t, timeline.total));
   if (t >= timeline.total) {
     const own = !state.sample && !recording && !glimpse;
-    if (own) { step('watched'); wr('watched'); step(`watched_stops_${stopsGroup()}`); } // saw their own trip through to the end
+    // Saw their own trip through to the end. One city alone is not a trip yet, so it is not counted.
+    if (own && state.stops.length > 1) { step('watched'); wr('watched'); step(`watched_stops_${stopsGroup()}`); }
     else if (state.sample && !glimpse) step('fresh_watched'); // a newcomer let the sample play to the end
     const full = document.body.classList.contains('watching');
     stop();
