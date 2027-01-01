@@ -337,6 +337,8 @@ body.visiting .order-tip, body.visiting #stops, body.visiting #empty, body.visit
 .opinion-row #spreadSend[hidden] { display: none; }
 .opinion.sends .opinion-row #spreadCopy { border-color: var(--line, #d9dee8); background: #fff; color: var(--ink); }
 .opinion.sends .opinion-row button { padding: 0 12px; white-space: nowrap; }
+.about-site { margin: 10px 0 0; font-size: 13px; }
+.about-site a { color: var(--sub); }
 .opinion-row { display: flex; gap: 8px; align-items: center; }
 .want-list { display: grid; gap: 8px; }
 .want-list[hidden] { display: none; }

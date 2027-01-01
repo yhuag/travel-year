@@ -222,6 +222,7 @@ const TEXT = {
   clubOpenDay: ['{when} 前隨你下載', 'Open until {when}'],
   supportRowTitle: ['成為支持者', 'Become a supporter'],
   supportRowSub: ['影片無限下載、不用影片券，每天送朋友 5 張影片券', 'Unlimited video downloads, no passes, 5 a day for friends'],
+  aboutSite: ['關於 Travel Year', 'About Travel Year'],
   aboutHead: ['資料來源與隱私', 'Data sources and privacy'],
   switchTo: ['EN', '中文'],
   switchLabel: ['Switch to English', '切換成中文'],

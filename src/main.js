@@ -89,6 +89,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const nf = new Intl.NumberFormat('en-US');
 translatePage();
+$('aboutSite').href = lang === 'zh' ? 'about/' : 'en/about/';
 $('lang').addEventListener('click', () => { if (!state.guest) localStorage.setItem(STORE, JSON.stringify(state)); sessionStorage.setItem('travel-year:still', '1'); setLang(lang === 'zh' ? 'en' : 'zh'); });
 const placeNote = (s) => (lang === 'zh' ? [s.zh, countryZh(s.cc)].filter(Boolean).join('・') : countryEn(s.cc));
 

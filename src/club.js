@@ -20,6 +20,10 @@ export const source = (() => {
   const ua = navigator.userAgent;
   let host = '';
   try { host = new URL(document.referrer).hostname; } catch { /* no referrer */ }
+  // Sent here by an AI assistant's answer: its site is the referrer, or it says so in utm_source.
+  const sent = `${host} ${new URLSearchParams(location.search).get('utm_source') || ''}`.toLowerCase();
+  const ai = [['gpt', /chatgpt\.com|openai\.com/], ['gemini', /gemini\.google\.com/], ['pplx', /perplexity\.ai/], ['claude', /claude\.ai/], ['copilot', /copilot\.microsoft\.com/], ['grok', /grok\.com|x\.ai$/]].find(([, re]) => re.test(sent));
+  if (ai) return `from_${ai[0]}`;
   if (/Barcelona/.test(ua) || /threads\.(net|com)$/.test(host)) return 'from_threads';
   if (/Instagram/.test(ua) || /instagram\.com$/.test(host)) return 'from_ig';
   if (/FBAN|FBAV|FB_IAB|FB4A/.test(ua) || /facebook\.com$|fb\.me$/.test(host)) return 'from_fb';

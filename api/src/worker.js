@@ -61,7 +61,7 @@ const STEPS = new Set(['auto', 'own', 'visit', 'zh', 'en', 'phone', 'desktop', '
   'lt_a', 'lt_b', 'lt_a_fresh', 'lt_b_fresh', 'lt_a_city1', 'lt_b_city1', 'lt_a_hi', 'lt_a_mid', 'lt_a_lo', 'lt_a_x', 'lt_b_hi', 'lt_b_mid', 'lt_b_lo', 'lt_b_x',
   'wr_a_watched', 'wr_b_watched', 'wr_a_save', 'wr_b_save', 'wr_a_share', 'wr_b_share',
   'wr_a_hi_watched', 'wr_a_hi_save', 'wr_a_hi_share', 'wr_a_lo_watched', 'wr_a_lo_save', 'wr_a_lo_share', 'wr_b_hi_watched', 'wr_b_hi_save', 'wr_b_hi_share', 'wr_b_lo_watched', 'wr_b_lo_save', 'wr_b_lo_share']);
-const SOURCE = /^(from_(threads|ig|fb|line|web|none)|s_[a-z]\d{1,2})(_city1|_save)?$/; // where new visitors came from
+const SOURCE = /^(from_(threads|ig|fb|line|web|none|gpt|gemini|pplx|claude|copilot|grok)|s_[a-z]\d{1,2})(_city1|_save)?$/; // where new visitors came from
 const NOTES_PER_DAY = 300;
 const NOTE_MAX = 200;
 const CODE = /^[A-Z2-9]{6}$/;
