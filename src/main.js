@@ -92,7 +92,9 @@ const SN = (() => {
   }
   return arm;
 })();
-const SOUND = SN === 'b';
+// Switched off for visitors on 2027-01-01: the first recordings with sound ran less smoothly than those without.
+// ?sound=1 still turns it on on this computer; both groups keep counting how smoothly a recording runs.
+const SOUND = ON_THIS_COMPUTER && SN === 'b';
 // Counted for both groups, and again by which half of all travellers the trip falls in (hi = the farther half).
 function wr(what) {
   step(`wr_${WR}_${what}`);
