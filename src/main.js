@@ -893,34 +893,35 @@ async function saved(kind) {
 }
 
 // ---- right after a save, the moment people post it: hand them their link to post with it
-// A sharing experiment: for half of the browsers (group b) the card after a save also sends the trip in one tap,
-// to LINE on a Chinese page and through the phone's own share sheet on an English one. Drawn once and kept,
-// counted apart. On this computer ?line=1 picks b and ?line=0 picks a.
-const LN = (() => {
-  const forced = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('line');
+// A sharing experiment: for half of the browsers (group b) the card after a save also opens Threads' own composer
+// with the sentence and the link already written, so the post carries a link people can tap. Drawn once and
+// kept, counted apart. On this computer ?threads=1 picks b and ?threads=0 picks a.
+const TH = (() => {
+  const forced = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('threads');
   if (forced !== null && forced !== false) return forced === '0' ? 'a' : 'b';
   let arm = null;
-  try { arm = localStorage.getItem('travel-year:ln'); } catch { /* private mode */ }
+  try { arm = localStorage.getItem('travel-year:th'); } catch { /* private mode */ }
   if (arm !== 'a' && arm !== 'b') {
     arm = Math.random() < 0.5 ? 'a' : 'b';
-    try { localStorage.setItem('travel-year:ln', arm); } catch { /* keeps this visit's draw only */ }
+    try { localStorage.setItem('travel-year:th', arm); } catch { /* keeps this visit's draw only */ }
   }
   return arm;
 })();
-const SEND = LN === 'b';
-const canSend = () => SEND && (lang === 'zh' || Boolean(navigator.share));
+const TO_THREADS = TH === 'b';
+const canSend = () => TO_THREADS;
 let spreadDue = false;
 function offerLink() {
   if (recording) return;
   if (!sheet.hidden) { spreadDue = true; return; } // on a phone, wait until the saved picture is put away
   spreadDue = false;
-  step('spread_shown'); step(`ln_${LN}_shown`);
+  step('spread_shown'); step(`th_${TH}_shown`);
   $('opinion').hidden = true;
-  $('spreadQ').textContent = t(canSend() ? 'spreadSendQ' : 'spreadQ');
+  $('spreadQ').textContent = t(TO_THREADS ? 'spreadThreadsQ' : canSend() ? 'spreadSendQ' : 'spreadQ');
   $('spreadSend').hidden = !canSend();
-  $('spreadSend').textContent = t('spreadSend');
+  $('spreadSend').textContent = t(TO_THREADS ? 'spreadThreads' : 'spreadSend');
+  $('spread').classList.toggle('threads', TO_THREADS);
   $('spread').classList.toggle('sends', canSend());
-  $('spreadWhy').textContent = t(clubOn ? 'spreadWhy' : 'spreadWhyPlain');
+  $('spreadWhy').textContent = t(TO_THREADS ? 'spreadThreadsWhy' : clubOn ? 'spreadWhy' : 'spreadWhyPlain');
   $('spreadCopy').hidden = false;
   $('spreadCopy').lastChild.textContent = t(canSend() ? 'spreadCopyShort' : 'spreadCopy');
   $('spreadSkip').textContent = t('spreadSkip');
@@ -929,14 +930,15 @@ function offerLink() {
 $('spreadCopy').append(document.createElement('span'));
 $('spreadSkip').addEventListener('click', () => { $('spread').hidden = true; setTimeout(askOpinion, 900); });
 $('spreadSend').addEventListener('click', () => {
-  step('spread_send'); step(`ln_${LN}_send`); step('share'); wr('share');
+  step('spread_send'); step(`th_${TH}_send`); step('share'); wr('share');
   const text = captionLine(timeline.stats, state.year, lang, WORLD);
-  if (lang === 'zh') window.open(`https://line.me/R/share?text=${encodeURIComponent(`${text}\n${shareLink()}`)}`, '_blank', 'noopener');
-  else navigator.share({ text, url: shareLink() }).catch(() => {});
+  const post = `https://www.threads.net/intent/post?text=${encodeURIComponent(`${text}\n${shareLink()}`)}`;
+  // Inside another app's browser a new window is often refused, so the page itself goes there.
+  if (IN_APP) location.href = post; else window.open(post, '_blank', 'noopener');
   $('spread').hidden = true; setTimeout(askOpinion, 900);
 });
 $('spreadCopy').addEventListener('click', async () => {
-  step('spread_copy'); step(`ln_${LN}_copy`); step('share'); wr('share');
+  step('spread_copy'); step(`th_${TH}_copy`); step('share'); wr('share');
   try { await navigator.clipboard.writeText(shareLink()); }
   catch { $('spread').hidden = true; return copy(shareLink(), t('copied')); }
   $('spreadQ').textContent = t('spreadDone');

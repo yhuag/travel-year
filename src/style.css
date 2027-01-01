@@ -333,6 +333,7 @@ body.visiting .order-tip, body.visiting #stops, body.visiting #empty, body.visit
 .opinion-row #spreadCopy[hidden] { display: none; }
 .opinion-row #spreadSend { border-color: #06c755; background: #06c755; color: #fff; }
 :root:lang(en) .opinion-row #spreadSend { border-color: var(--route); background: var(--route); }
+.opinion.threads .opinion-row #spreadSend, :root:lang(en) .opinion.threads .opinion-row #spreadSend { border-color: #101010; background: #101010; color: #fff; }
 .opinion-row #spreadSend[hidden] { display: none; }
 .opinion.sends .opinion-row #spreadCopy { border-color: var(--line, #d9dee8); background: #fff; color: var(--ink); }
 .opinion.sends .opinion-row button { padding: 0 12px; white-space: nowrap; }
