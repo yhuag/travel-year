@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/lang-pages.mjs",
     "cities": "node scripts/build-cities.mjs",
     "deploy": "sh scripts/deploy.sh",
     "api:dev": "wrangler dev --config api/wrangler.toml --port 8787 --var DEV:1",

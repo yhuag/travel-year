@@ -8,7 +8,7 @@ import { buildTimeline, frameAt, draw, globeAt } from './render.js';
 import { vec, lonLat, angle, clamp, EARTH_KM } from './geo.js';
 import { download, makeImage, recordVideo } from './export.js';
 import { makeScore } from './sound.js';
-import { lang, setLang, t, listJoin, cityName, translatePage } from './i18n.js';
+import { BASE, lang, setLang, t, listJoin, cityName, translatePage } from './i18n.js';
 import { WANTS } from './wants.js';
 import { STORE_SETUP, supporterOffered, isSupporter, signature, setSignature, unlock, supporterKey } from './supporter.js';
 import { cameByLink, source, clubOn, club, onClub, hello, made, mayRecord, newGift, inviteParam, videoOpen, step, sendNote } from './club.js';
@@ -89,7 +89,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const nf = new Intl.NumberFormat('en-US');
 translatePage();
-$('aboutSite').href = lang === 'zh' ? 'about/' : 'en/about/';
+$('aboutSite').href = `${BASE}${lang === 'zh' ? 'about/' : 'en/about/'}`;
 $('lang').addEventListener('click', () => { if (!state.guest) localStorage.setItem(STORE, JSON.stringify(state)); sessionStorage.setItem('travel-year:still', '1'); setLang(lang === 'zh' ? 'en' : 'zh'); });
 const placeNote = (s) => (lang === 'zh' ? [s.zh, countryZh(s.cc)].filter(Boolean).join('・') : countryEn(s.cc));
 
@@ -103,7 +103,7 @@ function sample() {
 }
 // A trip can travel in a link: "#trip=25.048,121.532;35.690,139.692g&year=2026".
 // Only coordinates and a few checked settings are read from it; cities are looked up locally.
-const SITE = /^(localhost|127\.|\[::1\]|$)/.test(location.hostname) ? 'Travel Year' : (location.host + location.pathname).replace(/^www\./, '').replace(/\/(index\.html)?$/, '');
+const SITE = /^(localhost|127\.|\[::1\]|$)/.test(location.hostname) ? 'Travel Year' : (location.host + BASE).replace(/^www\./, '').replace(/\/(index\.html)?$/, '');
 function shareLink() {
   // Kept short and free of %-escapes so it reads as a link, not as noise: "#go=25.05_121.53~35.69_139.69".
   // Anything left at its default stays out.
@@ -118,8 +118,8 @@ function shareLink() {
   if (state.line === 'dash') q.set('l', 'dash');
   if (inviteParam()) q.set('r', inviteParam()); // whoever opens this came through me
   const rest = q.toString();
-  // English links go through /en/, whose preview card is in English; the page itself is the same.
-  return `${location.origin}${location.pathname.replace(/index\.html$/, '')}${lang === 'en' ? 'en/' : ''}#go=${go}${rest ? `&${rest}` : ''}`;
+  // English links go to /en/, the English page with an English preview card.
+  return `${location.origin}${BASE}${lang === 'en' ? 'en/' : ''}#go=${go}${rest ? `&${rest}` : ''}`;
 }
 // What goes out with a shared picture or video: the year in one line, and the link to tap.
 const caption = () => `${captionLine(timeline.stats, state.year, lang, WORLD)}\n${shareLink()}`;

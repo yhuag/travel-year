@@ -9,7 +9,8 @@
     <meta property="og:description" content="點幾個城市，就能得到一段年度航線影片與一張圖片。免費、免註冊。" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_TW" />
-    <link rel="alternate" hreflang="zh-Hant" href="https://yhuag.github.io/travel-year/" />
+    <link rel="alternate" hreflang="zh-Hant" href="https://yhuag.github.io/travel-year/zh/" />
+    <link rel="alternate" hreflang="x-default" href="https://yhuag.github.io/travel-year/" />
     <link rel="alternate" hreflang="en" href="https://yhuag.github.io/travel-year/en/" />
     <meta property="og:url" content="https://yhuag.github.io/travel-year/" />
     <meta property="og:image" content="https://yhuag.github.io/travel-year/og.jpg" />
@@ -26,6 +27,9 @@
       (function () {
         var ok = function (v) { return v === 'en' || v === 'zh' ? v : null; }, saved = null;
         try { saved = localStorage.getItem('travel-year:lang'); } catch (e) {}
+        // /en/ and /zh/ are already written in their language. Someone who chose the other one on this device is taken to it.
+        var at = location.pathname.match(/\/(en|zh)\/(index\.html)?$/);
+        if (at) { if (ok(saved) && saved !== at[1]) location.replace('../' + saved + '/' + location.search + location.hash); return; }
         var lang = ok(new URLSearchParams(location.search).get('lang')) || ok(saved) || ((navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en');
         if (lang !== 'en') return;
         var root = document.documentElement;

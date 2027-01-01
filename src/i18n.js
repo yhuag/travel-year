@@ -1,14 +1,19 @@
-// Two languages, picked once per page load: a saved choice, else ?lang=, else the browser's.
+// Two languages, picked once per page load. /en/ and /zh/ are fixed by their address;
+// at the root it is ?lang=, else a saved choice, else the browser's.
 // Switching saves the choice and reloads, so nothing has to re-render in place.
 const KEY = 'travel-year:lang';
 const asked = new URLSearchParams(location.search).get('lang');
 const saved = localStorage.getItem(KEY);
 const pick = (v) => (v === 'en' || v === 'zh' ? v : null);
-export const lang = pick(asked) || pick(saved) || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+const at = location.pathname.match(/^(.*\/)(en|zh)\/(index\.html)?$/);
+// The folder the site lives in, whichever of its pages this is.
+export const BASE = at ? at[1] : location.pathname.replace(/index\.html$/, '');
+export const lang = (at && at[2]) || pick(asked) || pick(saved) || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
 export function setLang(next) {
   localStorage.setItem(KEY, next);
   const url = new URL(location.href);
   url.searchParams.delete('lang'); // or a ?lang= in the address would win over the new choice
+  if (at) url.pathname = `${BASE}${next}/`; // from a fixed-language page, on to the other one
   location.replace(url);
 }
 
