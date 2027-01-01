@@ -241,7 +241,7 @@ function tick(now) {
   paint(Math.min(t, timeline.total));
   if (t >= timeline.total) {
     const own = !state.sample && !recording && !glimpse;
-    if (own) { step('watched'); wr('watched'); } // saw their own trip through to the end
+    if (own) { step('watched'); wr('watched'); step(`watched_stops_${stopsGroup()}`); } // saw their own trip through to the end
     else if (state.sample && !glimpse) step('fresh_watched'); // a newcomer let the sample play to the end
     const full = document.body.classList.contains('watching');
     stop();
@@ -879,8 +879,10 @@ $('giftMake').addEventListener('click', async () => {
   copy(String(link), t('giftCopied'));
 });
 // A saved picture or video counts the trip on the board, and settles a friend's invite.
+// How long the trips are: up to five stops, six to ten, or more. Only the size group is counted.
+const stopsGroup = () => (state.stops.length <= 5 ? '5' : state.stops.length <= 10 ? '10' : 'more');
 async function saved(kind) {
-  step(kind); wr('save');
+  step(kind); wr('save'); step(`save_stops_${stopsGroup()}`);
   if (kind === 'video' && !isSupporter()) { // how many make a second video inside the 24 hours one pass opens
     const last = Number(localStorage.getItem('travel-year:video-at')) || 0;
     if (Date.now() - last < 24 * 60 * 60 * 1000) step('video_again');

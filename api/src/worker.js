@@ -54,6 +54,7 @@ const STEPS = new Set(['visit', 'zh', 'en', 'phone', 'desktop', 'city1', 'city3'
   'sn_test0_rec_hi', 'sn_test0_rec_mid', 'sn_test0_rec_lo', 'sn_test1_rec_hi', 'sn_test1_rec_mid', 'sn_test1_rec_lo',
   'th_a_shown', 'th_b_shown', 'th_a_copy', 'th_b_copy', 'th_b_send',
   'fresh_zh', 'fresh_en', 'fresh_city1_zh', 'fresh_city1_en', 'city3_zh', 'city3_en', 'watched_zh', 'watched_en', 'image_zh', 'image_en', 'video_zh', 'video_en', 'share_zh', 'share_en', 'via_link_zh', 'via_link_en',
+  'save_stops_5', 'save_stops_10', 'save_stops_more', 'watched_stops_5', 'watched_stops_10', 'watched_stops_more',
   'hk_a', 'hk_b', 'hk_a_city1', 'hk_b_city1',
   'lt_a', 'lt_b', 'lt_a_fresh', 'lt_b_fresh', 'lt_a_city1', 'lt_b_city1', 'lt_a_hi', 'lt_a_mid', 'lt_a_lo', 'lt_a_x', 'lt_b_hi', 'lt_b_mid', 'lt_b_lo', 'lt_b_x',
   'wr_a_watched', 'wr_b_watched', 'wr_a_save', 'wr_b_save', 'wr_a_share', 'wr_b_share',
