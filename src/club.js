@@ -1,3 +1,4 @@
+import { lang } from './i18n.js';
 // Video passes, invite codes, gift links and the shared distance board: the browser's side
 // of the small service in api/. The rules live there; this file only asks and remembers.
 //
@@ -92,8 +93,11 @@ function flushSteps() {
   // text/plain keeps this a "simple" request: no preflight, and it survives the page closing
   fetch(`${API}/step`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ steps: takeSteps() }) }).catch(() => {});
 }
+// These are also counted per page language (fresh_zh, share_en…), to compare how the two groups get on.
+const BY_LANG = ['fresh', 'fresh_city1', 'city3', 'watched', 'image', 'video', 'share', 'via_link'];
 export function step(name) {
   if (!clubOn) return;
+  if (BY_LANG.includes(name)) step(`${name}_${lang}`);
   const kept = reported();
   if (kept.done.includes(name)) return;
   kept.done.push(name);
