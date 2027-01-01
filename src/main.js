@@ -9,6 +9,7 @@ import { vec, lonLat, angle, clamp, EARTH_KM } from './geo.js';
 import { download, makeImage, recordVideo } from './export.js';
 import { makeScore } from './sound.js';
 import { lang, setLang, t, listJoin, cityName, translatePage } from './i18n.js';
+import { WANTS } from './wants.js';
 import { STORE_SETUP, supporterOffered, isSupporter, signature, setSignature, unlock, supporterKey } from './supporter.js';
 import { cameByLink, source, clubOn, club, onClub, hello, made, mayRecord, newGift, inviteParam, videoOpen, step, sendNote } from './club.js';
 
@@ -952,7 +953,51 @@ $('spreadCopy').addEventListener('click', async () => {
 
 // ---- one question, once, after the first save: did it turn out well?
 const OPINION_KEY = 'travel-year:asked';
+// A question, once, before anything is built: which paid extra would people pick? Nothing is sold here;
+// only the choice is counted. Asked once in each browser, after a save.
+const WANT = true;
+const WANT_KEY = 'travel-year:want';
+const WANT_SHOWS = 4; // how many of the twenty one person sees
+const wantCode = (i) => String(i + 1).padStart(2, '0');
+function askWant() {
+  localStorage.setItem(WANT_KEY, '1');
+  step('want_shown');
+  $('wantQ').textContent = t('wantQ');
+  $('wantWhy').textContent = t('wantWhy');
+  const order = WANTS.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  $('wantList').replaceChildren(...order.slice(0, WANT_SHOWS).map((i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.want = wantCode(i); b.textContent = WANTS[i][lang === 'zh' ? 0 : 1];
+    step(`want_s_${wantCode(i)}`);
+    return b;
+  }));
+  $('wantText').placeholder = t('wantOwn'); $('wantText').setAttribute('aria-label', t('wantOwn')); $('wantText').value = '';
+  $('wantSend').textContent = t('wantSend');
+  $('wantNone').textContent = t('wantNone');
+  $('wantList').hidden = false; $('wantForm').hidden = false; $('wantNone').hidden = false;
+  $('want').hidden = false;
+}
+function wantThanks() {
+  $('wantQ').textContent = t('wantThanks');
+  $('wantWhy').textContent = t('wantLater');
+  $('wantList').hidden = true; $('wantForm').hidden = true; $('wantNone').hidden = true;
+  setTimeout(() => { $('want').hidden = true; }, 2600);
+}
+$('wantList').addEventListener('click', (e) => {
+  const pick = e.target.closest('button'); if (!pick) return;
+  step(`want_p_${pick.dataset.want}`);
+  wantThanks();
+});
+$('wantForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = $('wantText').value.trim(); if (!text) return;
+  step('want_own'); sendNote(`[want] ${text}`, lang);
+  wantThanks();
+});
+$('wantNone').addEventListener('click', () => { step('want_none'); $('want').hidden = true; });
 function askOpinion() {
+  if (WANT && clubOn && !localStorage.getItem(WANT_KEY) && !recording && sheet.hidden && $('spread').hidden) return askWant();
   if (!clubOn || localStorage.getItem(OPINION_KEY) || recording) return;
   if (!sheet.hidden || !$('spread').hidden) return;
   localStorage.setItem(OPINION_KEY, '1');

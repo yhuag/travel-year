@@ -170,6 +170,16 @@
         <button type="button" id="spreadSkip" class="quiet"></button>
       </div>
     </div>
+    <div id="want" class="opinion" role="dialog" aria-labelledby="wantQ" hidden>
+      <p id="wantQ"></p>
+      <p id="wantWhy" class="opinion-sub"></p>
+      <div id="wantList" class="want-list"></div>
+      <form id="wantForm" class="opinion-row want-own">
+        <input id="wantText" type="text" maxlength="200" autocomplete="off" />
+        <button type="submit" id="wantSend"></button>
+      </form>
+      <button type="button" id="wantNone" class="want-none"></button>
+    </div>
     <div id="opinion" class="opinion" hidden>
       <p id="opinionQ"></p>
       <div id="opinionPick" class="opinion-row">

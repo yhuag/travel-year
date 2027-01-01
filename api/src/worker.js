@@ -46,6 +46,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, lang TEXT NOT NULL, text TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS notes_by_day ON notes (day)`,
 ];
+// The question about a subscription: shown, written in, none, and each of the twenty ideas shown (s) or picked (p).
+const WANTED = /^want_(shown|own|none|[sp]_(0[1-9]|1\d|20))$/;
 const STEPS = new Set(['visit', 'zh', 'en', 'phone', 'desktop', 'city1', 'city3', 'play', 'watched', 'image', 'video',
   'share', 'search_miss', 'club_open', 'pay_open', 'pay_go', 'spread_shown', 'spread_copy', 'via_link', 'via_bare', 'near_shown', 'near_pick', 'fresh', 'fresh_city1', 'unlocked', 'asked', 'like', 'meh', 'video_again', 'video_blocked', 'fresh_5s', 'fresh_watched', 'fresh_touch', 'fresh_search', 'share_text',
   'inapp', 'fresh_app', 'fresh_app_city1', 'tap_video', 'tap_image', 'guest_shown', 'guest_own', 'guest_keep', 'after_shown', 'after_video', 'after_image', 'first_go', 'ab_a', 'ab_b', 'ab_a_city1', 'ab_b_city1', 'ph_on', 'ph_off', 'ph_on_city1', 'ph_off_city1', 'photo_tap', 'photo_files', 'photo_ok', 'photo_none', 'photo_nocity', 'sd_a', 'sd_b', 'sd_a_city1', 'sd_b_city1', 'sd_shown', 'seed_not', 'miss_flight', 'miss_code', 'miss_num', 'miss_long', 'miss_kana', 'miss_ko', 'miss_zh2', 'miss_zh', 'miss_latin4', 'miss_latin', 'miss_other', 'gs_a', 'gs_b', 'gs_a_own', 'gs_b_own', 'gs_a_keep', 'gs_b_keep', 'gs_a_route', 'gs_b_route', 'guest_go', 'sr_a', 'sr_b', 'sr_a_miss', 'sr_b_miss', 'sr_a_add', 'sr_b_add', 'ld_1', 'ld_2', 'ld_4', 'ld_8', 'ld_x', 'fps_hi', 'fps_mid', 'fps_lo', 'fps_x',
@@ -104,7 +106,7 @@ function count(steps, cf) {
   // Which country the day's visitors connect from: a count per country, nothing about any one visitor.
   if (steps.includes('visit') && cf && /^[A-Z]{2}$/.test(cf.country || '')) steps.push(`cc_${cf.country}`);
   for (const step of steps) {
-    if (!STEPS.has(step) && !SOURCE.test(step) && !PROFILE.test(step) && !/^cc_[A-Z]{2}$/.test(step)) continue;
+    if (!STEPS.has(step) && !WANTED.test(step) && !SOURCE.test(step) && !PROFILE.test(step) && !/^cc_[A-Z]{2}$/.test(step)) continue;
     const key = `${day}|${step}`;
     tally.set(key, (tally.get(key) || 0) + 1);
     waiting++;

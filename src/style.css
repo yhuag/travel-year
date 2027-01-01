@@ -338,6 +338,14 @@ body.visiting .order-tip, body.visiting #stops, body.visiting #empty, body.visit
 .opinion.sends .opinion-row #spreadCopy { border-color: var(--line, #d9dee8); background: #fff; color: var(--ink); }
 .opinion.sends .opinion-row button { padding: 0 12px; white-space: nowrap; }
 .opinion-row { display: flex; gap: 8px; align-items: center; }
+.want-list { display: grid; gap: 8px; }
+.want-list[hidden] { display: none; }
+.want-list button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line, #d9dee8); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.want-list button { padding: 8px 14px; font-size: 14.5px; line-height: 1.35; }
+.want-own { margin-top: 8px; }
+.want-own[hidden], .want-none[hidden] { display: none; }
+.want-own input { padding: 0 12px; border: 1px solid var(--line, #d9dee8); border-radius: 10px; font: inherit; font-size: 16px; }
+.want-none { display: block; width: 100%; height: 36px; margin-top: 6px; border: 0; background: none; color: var(--sub); font: inherit; font-weight: 500; cursor: pointer; }
 .opinion-row button { height: 40px; padding: 0 16px; border: 1px solid var(--line, #d9dee8); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 .opinion-row #opinionYes, .opinion-row button[type='submit'] { border-color: var(--route); background: var(--route); color: #fff; }
 .opinion-row .quiet { margin-left: auto; border-color: transparent; color: var(--sub); font-weight: 500; }
