@@ -93,8 +93,10 @@ const SN = (() => {
   return arm;
 })();
 // Switched off for visitors on 2027-01-01: the first recordings with sound ran less smoothly than those without.
-// ?sound=1 still turns it on on this computer; both groups keep counting how smoothly a recording runs.
-const SOUND = ON_THIS_COMPUTER && SN === 'b';
+// Only an address that carries ?sound=1 records with sound, for testing on a real phone; ?sound=0 marks the
+// silent recording to compare it with. Both groups keep counting how smoothly a recording runs.
+const SOUND_TEST = new URLSearchParams(location.search).get('sound');
+const SOUND = SOUND_TEST === '1';
 // Counted for both groups, and again by which half of all travellers the trip falls in (hi = the farther half).
 function wr(what) {
   step(`wr_${WR}_${what}`);
@@ -1082,7 +1084,7 @@ $('video').addEventListener('click', async () => {
   const watch = () => {
     if (!recording) return;
     frames++;
-    if ((performance.now() - playStart) / 1000 >= total - 0.05) { finished = true; const fps = frames / total; step(`sn_${SN}_rec_${fps >= 45 ? 'hi' : fps >= 24 ? 'mid' : 'lo'}`); }
+    if ((performance.now() - playStart) / 1000 >= total - 0.05) { finished = true; const fps = frames / total; const how = fps >= 45 ? 'hi' : fps >= 24 ? 'mid' : 'lo'; if (SOUND_TEST === '1' || SOUND_TEST === '0') step(`sn_test${SOUND_TEST}_rec_${how}`); else step(`sn_${SN}_rec_${how}`); }
     else requestAnimationFrame(watch);
   };
   requestAnimationFrame(watch);
