@@ -11,6 +11,7 @@
     "api:dev": "wrangler dev --config api/wrangler.toml --port 8787 --var DEV:1",
     "api:deploy": "wrangler deploy --config api/wrangler.toml",
     "stats": "sh scripts/stats.sh",
+    "spread": "node scripts/build-spread.mjs",
     "dashboard": "node scripts/dashboard.mjs"
   },
   "dependencies": {

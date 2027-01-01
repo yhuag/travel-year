@@ -49,36 +49,13 @@ const GUEST2 = GS === 'b';
 // won its experiment and is for everyone.
 const SR = 'b';
 setWideSearch(SR === 'b');
-// A smoothness experiment: for half of the browsers (group b) the preview is drawn at the size the screen shows,
-// not at the download size; pictures and videos keep every pixel. Drawn once and kept, counted apart.
-// On this computer ?lite=1 picks b and ?lite=0 picks a.
-const LT = (() => {
-  const forced = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('lite');
-  if (forced !== null && forced !== false) return forced === '0' ? 'a' : 'b';
-  let arm = null;
-  try { arm = localStorage.getItem('travel-year:lt'); } catch { /* private mode */ }
-  if (arm !== 'a' && arm !== 'b') {
-    arm = Math.random() < 0.5 ? 'a' : 'b';
-    try { localStorage.setItem('travel-year:lt', arm); } catch { /* keeps this visit's draw only */ }
-  }
-  return arm;
-})();
-const LITE = LT === 'b';
-// An ending experiment: for half of the browsers (group b) the last frame says where the trip ranks among
-// everyone who made one here, and the leaderboard row drops its number. Drawn once and kept, counted apart.
-// On this computer ?world=1 picks b and ?world=0 picks a.
-const WR = (() => {
-  const forced = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('world');
-  if (forced !== null && forced !== false) return forced === '0' ? 'a' : 'b';
-  let arm = null;
-  try { arm = localStorage.getItem('travel-year:wr'); } catch { /* private mode */ }
-  if (arm !== 'a' && arm !== 'b') {
-    arm = Math.random() < 0.5 ? 'a' : 'b';
-    try { localStorage.setItem('travel-year:wr', arm); } catch { /* keeps this visit's draw only */ }
-  }
-  return arm;
-})();
-const WORLD = WR === 'b';
+// The preview is drawn at the size the screen shows, not at the download size; pictures and videos keep every
+// pixel. Adopted for everyone on 2027-01-01: more previews ran smoothly and nothing else changed.
+const LITE = true;
+// The last frame says where the trip ranks among everyone who made one here. Adopted for everyone on
+// 2027-01-01: more people downloaded and shared. The counts keep the name they had as group b.
+const WR = 'b';
+const WORLD = true;
 // A sound experiment: for half of the browsers (group b) a recorded video carries a soundtrack made in the
 // browser (src/sound.js). Drawn once and kept, counted apart. On this computer ?sound=1 picks b and ?sound=0 picks a.
 const SN = (() => {
@@ -104,20 +81,6 @@ function wr(what) {
   const { rank, of } = rankAmong(timeline.stats.km);
   step(`wr_${WR}_${rank * 2 <= of ? 'hi' : 'lo'}_${what}`);
 }
-// A first-screen experiment: for half of the browsers (group b) the line under the heading says what the
-// visitor will find out. Drawn once and kept, counted apart. On this computer ?hook=1 picks b and ?hook=0 picks a.
-const HK = (() => {
-  const forced = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('hook');
-  if (forced !== null && forced !== false) return forced === '0' ? 'a' : 'b';
-  let arm = null;
-  try { arm = localStorage.getItem('travel-year:hk'); } catch { /* private mode */ }
-  if (arm !== 'a' && arm !== 'b') {
-    arm = Math.random() < 0.5 ? 'a' : 'b';
-    try { localStorage.setItem('travel-year:hk', arm); } catch { /* keeps this visit's draw only */ }
-  }
-  return arm;
-})();
-const HOOK = HK === 'b';
 // The seeded start made no difference in its experiment and is off; ?seed still previews it on this computer.
 const SD = SEED !== null && SEED !== false && SEED !== '0' ? 'b' : 'a';
 const LOCAL_NAMES = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -382,7 +345,7 @@ function addStop(...cities) {
   state.stops.push(...cities.map((city) => ({ ...city, mode: 'air' })));
   commit({ keepView: !first });
   list.scrollTop = list.scrollHeight;
-  step('city1'); if (first) { step('fresh_city1'); step(`lt_${LT}_city1`); step(`hk_${HK}_city1`); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
+  step('city1'); if (first) { step('fresh_city1'); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
   if (state.stops.length >= 3) step('city3');
   if (cameAsGuest && !state.guest && state.stops.length >= 2) step(`gs_${GS}_route`); // a friend's visitor now has a route of their own
   return first;
@@ -604,7 +567,6 @@ function renderGuest() {
   const starting = (FIRST || seeded) && Boolean(state.sample) && !on;
   const [head, sub] = on ? guestLines(timeline.stats, state.year, lang, state.name.trim(), WORLD) : seeded ? [t('seedAsk', { name: cityName(home) }), t('seedSub')] : starting ? [t('firstAsk'), t('firstSub')] : [t('heading'), t('intro')];
   document.body.classList.toggle('starting', starting);
-  document.body.classList.toggle('hooked', starting && HOOK);
   const from = starting && !seeded && (home || state.stops[0]);
   $('seedNot').hidden = !seeded;
   if (seeded) $('seedNot').textContent = t('seedNot', { name: cityName(home) });
@@ -612,7 +574,7 @@ function renderGuest() {
   if (from) $('firstGo').textContent = t('firstGo', { name: cityName(from) });
   $('guide').textContent = t(seeded ? 'seedPick' : starting ? 'firstOther' : 'guide');
   document.querySelector('.brand h1').textContent = head;
-  document.querySelector('.brand h1 + p').textContent = starting && HOOK ? t('hookSub') : sub;
+  document.querySelector('.brand h1 + p').textContent = sub;
 }
 function leaveGuest() {
   delete state.guest;
@@ -1022,7 +984,7 @@ if (clubOn) {
   $('payItemClub').hidden = false;
   document.querySelector('.pay-lead[data-t="payLead"]').textContent = t('payLeadClub');
   onClub(renderClub);
-  step('visit'); step(`lt_${LT}`); if (state.sample) { step('fresh'); step(`lt_${LT}_fresh`); step(`hk_${HK}`); }
+  step('visit'); if (state.sample) { step('fresh'); }
 if (IN_APP) { step('inapp'); if (state.sample) step('fresh_app'); } // opened inside another app's own browser
   if (state.sample) { // where do newcomers who never add a city stop? stayed, touched the page, tried the search box
     setTimeout(() => { if (document.visibilityState === 'visible') step('fresh_5s'); }, 5000);
@@ -1182,7 +1144,7 @@ function countFrames() {
     frames++;
     if (now - from < 2000) return requestAnimationFrame(count);
     const fps = (frames * 1000) / (now - from);
-    if (!document.hidden && playing) { const smooth = fps >= 50 ? 'hi' : fps >= 30 ? 'mid' : fps >= 15 ? 'lo' : 'x'; step(`fps_${smooth}`); step(`lt_${LT}_${smooth}`); }
+    if (!document.hidden && playing) { const smooth = fps >= 50 ? 'hi' : fps >= 30 ? 'mid' : fps >= 15 ? 'lo' : 'x'; step(`fps_${smooth}`); }
   };
   requestAnimationFrame(count);
 }

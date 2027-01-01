@@ -298,7 +298,6 @@ button[data-icon] { display: inline-flex; align-items: center; justify-content: 
 body.starting .order-tip, body.starting #stops, body.starting #empty, body.starting .list-actions, body.starting .who, body.starting .output { display: none; }
 body.starting .guide { margin: 0; color: var(--sub); font-weight: 500; }
 body.starting .brand h1 { padding-right: 64px; } /* keeps clear of the language button */
-body.hooked .brand p { display: block; margin-top: 8px; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--ink); }
 .photo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .photo-row[hidden] { display: none; }
 .photo-row button { height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 14px; font-weight: 600; }
