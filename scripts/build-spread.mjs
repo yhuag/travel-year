@@ -11,6 +11,6 @@ const day = new Date().toISOString().slice(0, 10);
 writeFileSync(new URL('../src/data/spread.js', import.meta.url),
   `// Every Travel Year traveller's distance in km, shortest first: anonymous totals, a snapshot taken on ${day}.\n` +
   `const ALL = [${rows.join(',')}];\n` +
-  '// Where a distance stands among them: 1 is the farthest.\n' +
-  'export const rankAmong = (km) => ({ rank: ALL.filter((v) => v > km).length + 1, of: ALL.length });\n');
+  '// Where a distance stands among them: 1 is the farthest, and nobody ranks below the last place.\n' +
+  'export const rankAmong = (km) => ({ rank: Math.min(ALL.filter((v) => v > km).length + 1, ALL.length), of: ALL.length });\n');
 console.log(`${rows.length} distances written`);
