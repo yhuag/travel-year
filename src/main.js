@@ -15,6 +15,7 @@ import { cameByLink, source, clubOn, club, onClub, hello, made, mayRecord, newGi
 
 import { captionLine, guestLines } from './caption.js';
 import { rankAmong } from './data/spread.js';
+import { rememberRival, rival, chaseLines, sendBackLines, sendBackText } from './rival.js';
 const MARK_TRY = /^localhost$/.test(location.hostname) ? new URLSearchParams(location.search).get('mark') || '' : ''; // local preview only
 const FORMATS = { tall: [1080, 1920], square: [1080, 1080], wide: [1920, 1080] };
 const STORE = 'travel-year:v1';
@@ -31,21 +32,25 @@ const PHOTOS = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('pho
 // draws a flight; the other half (a) get the first screen as it is. The group is drawn once and kept, and each group's
 // newcomers are counted apart. On this computer ?seed (or ?seed=lon,lat) picks b and ?seed=0 picks a.
 const SEED = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('seed');
-// Another experiment, for people who open a friend's link: half of the browsers (group b) get one large button that
-// starts their own trip from their own city; the other half (a) the two buttons as before. Drawn once and kept, and
-// counted apart. On this computer ?guest=1 picks b and ?guest=0 picks a.
-const GS = (() => {
-  const forced = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('guest');
+// The one-large-button landing for a friend's visitors did no better in its experiment and is off; ?guest=1 still previews it on this computer.
+const GUEST2 = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('guest') === '1';
+// An experiment, for people who came by a friend's link: for half of the browsers (group b) their own trip is measured
+// against the friend's, in the heading while they build it and on the card after a save, and only ever by what they
+// have more of. The other half (a) see everything as before. Drawn once and kept, and counted apart. On this
+// computer ?rival=1 picks b and ?rival=0 picks a.
+const RV = (() => {
+  const forced = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('rival');
   if (forced !== null && forced !== false) return forced === '0' ? 'a' : 'b';
   let arm = null;
-  try { arm = localStorage.getItem('travel-year:gs'); } catch { /* private mode */ }
+  try { arm = localStorage.getItem('travel-year:rv'); } catch { /* private mode */ }
   if (arm !== 'a' && arm !== 'b') {
     arm = Math.random() < 0.5 ? 'a' : 'b';
-    try { localStorage.setItem('travel-year:gs', arm); } catch { /* keeps this visit's draw only */ }
+    try { localStorage.setItem('travel-year:rv', arm); } catch { /* keeps this visit's draw only */ }
   }
   return arm;
 })();
-const GUEST2 = GS === 'b';
+const byFriend = () => !state.guest && !state.sample && state.stops.length >= 2 ? rival() : null; // both groups: for the counts
+const chasing = () => (RV === 'b' ? byFriend() : null);
 // The wider search (Japanese and Korean names, sights, every airport code, places picked out of a sentence)
 // won its experiment and is for everyone.
 const SR = 'b';
@@ -350,7 +355,7 @@ function addStop(...cities) {
   list.scrollTop = list.scrollHeight;
   step('city1'); if (first) { step('fresh_city1'); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
   if (state.stops.length >= 3) step('city3');
-  if (cameAsGuest && !state.guest && state.stops.length >= 2) step(`gs_${GS}_route`); // a friend's visitor now has a route of their own
+  if (byFriend()) step(`rv_${RV}_route`); // a friend's visitor now has a route of their own
   return first;
 }
 // One tap added a city: say so, with a way back in case the tap was a slip.
@@ -561,6 +566,8 @@ $('year').value = state.year;
 // ---- a friend's link: say whose year this is, and offer the visitor their own
 function renderGuest() {
   const on = Boolean(state.guest);
+  if (on) rememberRival(state.name.trim(), timeline.stats);
+  const chase = chasing();
   $('guest').hidden = !on;
   const big = on && GUEST2;
   document.body.classList.toggle('visiting', big);
@@ -568,7 +575,7 @@ function renderGuest() {
   $('guestOwn').textContent = big && home && !ownTrip() ? t('guestGo', { name: cityName(home) }) : t('guestOwn');
   const seeded = Boolean(state.seed) && Boolean(home) && !on;
   const starting = (FIRST || seeded) && Boolean(state.sample) && !on;
-  const [head, sub] = on ? guestLines(timeline.stats, state.year, lang, state.name.trim(), WORLD) : seeded ? [t('seedAsk', { name: cityName(home) }), t('seedSub')] : starting ? [t('firstAsk'), t('firstSub')] : [t('heading'), t('intro')];
+  const [head, sub] = on ? guestLines(timeline.stats, state.year, lang, state.name.trim(), WORLD) : seeded ? [t('seedAsk', { name: cityName(home) }), t('seedSub')] : starting ? [t('firstAsk'), t('firstSub')] : chase ? chaseLines(chase, timeline.stats, lang) : [t('heading'), t('intro')];
   document.body.classList.toggle('starting', starting);
   const from = starting && !seeded && (home || state.stops[0]);
   $('seedNot').hidden = !seeded;
@@ -592,9 +599,9 @@ $('firstGo').addEventListener('click', () => {
   step('first_go'); if (from === home) step('near_pick');
   addOne(from);
 });
-$('guestKeep').addEventListener('click', () => { step('guest_keep'); step(`gs_${GS}_keep`); leaveGuest(); commit(); });
+$('guestKeep').addEventListener('click', () => { step('guest_keep'); step(`rv_${RV}_keep`); leaveGuest(); commit(); });
 $('guestOwn').addEventListener('click', () => {
-  step('guest_own'); step(`gs_${GS}_own`);
+  step('guest_own'); step(`rv_${RV}_own`);
   if (playing) stop();
   const next = ownTrip() || sample();
   for (const key of Object.keys(state)) delete state[key];
@@ -606,7 +613,7 @@ $('guestOwn').addEventListener('click', () => {
   if (GUEST2 && home && state.sample) { step('guest_go'); addOne(home); } // their own city is the first stop
 });
 const cameAsGuest = Boolean(state.guest);
-if (cameAsGuest) { step('guest_shown'); step(`gs_${GS}`); }
+if (cameAsGuest) { step('guest_shown'); step(`rv_${RV}`); }
 $('name').addEventListener('input', (e) => { state.name = e.target.value; commit({ keepView: true }); });
 $('year').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, ''); state.year = e.target.value; commit({ keepView: true }); });
 
@@ -885,7 +892,7 @@ $('giftMake').addEventListener('click', async () => {
 // How long the trips are: up to five stops, six to ten, or more. Only the size group is counted.
 const stopsGroup = () => (state.stops.length <= 5 ? '5' : state.stops.length <= 10 ? '10' : 'more');
 async function saved(kind) {
-  step(kind); wr('save'); step(`save_stops_${stopsGroup()}`);
+  step(kind); wr('save'); step(`save_stops_${stopsGroup()}`); if (byFriend()) step(`rv_${RV}_save`);
   if (kind === 'video' && !isSupporter()) { // how many make a second video inside the 24 hours one pass opens
     const last = Number(localStorage.getItem('travel-year:video-at')) || 0;
     if (Date.now() - last < 24 * 60 * 60 * 1000) step('video_again');
@@ -930,12 +937,14 @@ function offerLink() {
   $('spreadCopy').hidden = false;
   $('spreadCopy').lastChild.textContent = t(canSend() ? 'spreadCopyShort' : 'spreadCopy');
   $('spreadSkip').textContent = t('spreadSkip');
+  const back = !TO_THREADS && chasing(), lines = back && sendBackLines(back, timeline.stats, lang);
+  if (lines) [$('spreadQ').textContent, $('spreadWhy').textContent] = lines;
   $('spread').hidden = false;
 }
 $('spreadCopy').append(document.createElement('span'));
 $('spreadSkip').addEventListener('click', () => { $('spread').hidden = true; setTimeout(askOpinion, 900); });
 $('spreadSend').addEventListener('click', () => {
-  step('spread_send'); step(`th_${TH}_send`); step('share'); wr('share');
+  step('spread_send'); step(`th_${TH}_send`); step('share'); wr('share'); if (byFriend()) step(`rv_${RV}_share`);
   const text = captionLine(timeline.stats, state.year, lang, WORLD);
   const post = `https://www.threads.net/intent/post?text=${encodeURIComponent(`${text}\n${shareLink()}`)}`;
   // Inside another app's browser a new window is often refused, so the page itself goes there.
@@ -943,8 +952,9 @@ $('spreadSend').addEventListener('click', () => {
   $('spread').hidden = true; setTimeout(askOpinion, 900);
 });
 $('spreadCopy').addEventListener('click', async () => {
-  step('spread_copy'); step(`th_${TH}_copy`); step('share'); wr('share');
-  try { await navigator.clipboard.writeText(shareLink()); }
+  step('spread_copy'); step(`th_${TH}_copy`); step('share'); wr('share'); if (byFriend()) step(`rv_${RV}_share`);
+  const back = chasing();
+  try { await navigator.clipboard.writeText(back ? sendBackText(back, timeline.stats, state.year, lang, shareLink()) : shareLink()); }
   catch { $('spread').hidden = true; return copy(shareLink(), t('copied')); }
   $('spreadQ').textContent = t('spreadDone');
   $('spreadWhy').textContent = t('spreadHow');
