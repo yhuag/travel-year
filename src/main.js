@@ -79,6 +79,21 @@ const FL = (() => {
   return arm;
 })();
 const FLATTER = FL === 'b';
+// An experiment on the closing view: for half of the browsers (group b) the finished picture looks at the point that
+// keeps the farthest stop as near the middle as it can be, so a far trip is not squeezed onto the rim of the globe.
+// The other half (a) keep the middle of all the stops. Drawn once and kept, counted apart. On this computer ?fair=1 picks b, ?fair=0 a.
+const VW = (() => {
+  const forced = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('fair');
+  if (forced !== null && forced !== false) return forced === '0' ? 'a' : 'b';
+  let arm = null;
+  try { arm = localStorage.getItem('travel-year:vw'); } catch { /* private mode */ }
+  if (arm !== 'a' && arm !== 'b') {
+    arm = Math.random() < 0.5 ? 'a' : 'b';
+    try { localStorage.setItem('travel-year:vw', arm); } catch { /* keeps this visit's draw only */ }
+  }
+  return arm;
+})();
+const FAIR = VW === 'b';
 // A sound experiment: for half of the browsers (group b) a recorded video carries a soundtrack made in the
 // browser (src/sound.js). Drawn once and kept, counted apart. On this computer ?sound=1 picks b and ?sound=0 picks a.
 const SN = (() => {
@@ -104,6 +119,7 @@ function wr(what) {
   const { rank, of } = rankAmong(timeline.stats.km);
   step(`wr_${WR}_${rank * 2 <= of ? 'hi' : 'lo'}_${what}`);
   step(`fl_${FL}_${what}`); step(`fl_${FL}_${rank * 2 <= of ? 'hi' : 'lo'}_${what}`);
+  step(`vw_${VW}_${what}`); step(`vw_${VW}_${rank * 2 <= of ? 'hi' : 'lo'}_${what}`); // the farther half is where the view differs most
 }
 // The seeded start made no difference in its experiment and is off; ?seed still previews it on this computer.
 const SD = SEED !== null && SEED !== false && SEED !== '0' ? 'b' : 'a';
@@ -185,7 +201,7 @@ function load() {
 }
 
 const state = load();
-let timeline = buildTimeline(state.stops);
+let timeline = buildTimeline(state.stops, { fair: FAIR });
 let playing = false;   // preview or recording in progress
 let recording = false;
 let playStart = 0;
@@ -207,7 +223,7 @@ function commit({ keepView = false } = {}) {
   // Editing a friend's trip makes it the visitor's, unless they already have one of their own to lose.
   if (state.guest && !ownTrip()) leaveGuest();
   if (!state.guest && !state.seed) localStorage.setItem(STORE, JSON.stringify(state));
-  timeline = buildTimeline(state.stops);
+  timeline = buildTimeline(state.stops, { fair: FAIR });
   if (!keepView) manual = null;
   hideNext();
   renderGuest();

@@ -164,7 +164,7 @@ const nf = new Intl.NumberFormat('en-US');
 
 // ---------------------------------------------------------------- timeline
 
-export function buildTimeline(stops) {
+export function buildTimeline(stops, { fair = false } = {}) {
   const pts = stops.map((s) => vec(s.lon, s.lat));
   const legs = [];
   const seen = new Map(); // same city pair flown again -> fly a little higher
@@ -198,7 +198,16 @@ export function buildTimeline(stops) {
 
   // Overview: look at the middle of everything visited, zoomed to fit.
   const sum = pts.reduce((s, p) => [s[0] + p[0], s[1] + p[1], s[2] + p[2]], [0, 0, 0]);
-  const overview = pts.length && Math.hypot(...sum) > 0.05 ? normalize(sum) : pts[0] || vec(121.5, 25);
+  let overview = pts.length && Math.hypot(...sum) > 0.05 ? normalize(sum) : pts[0] || vec(121.5, 25);
+  if (fair && pts.length > 1) {
+    // The middle of everything weighs a region by how many stops it has, so one far trip ends up on the rim of the
+    // globe with its names unreadable. Step toward whichever stop is farthest, less each time: this settles on the
+    // view whose farthest stop is as near the middle as it can be.
+    for (let i = 1; i <= 80; i++) {
+      const far = pts.reduce((best, p) => (angle(p, overview) > angle(best, overview) ? p : best), pts[0]);
+      overview = normalize([0, 1, 2].map((k) => overview[k] + (far[k] - overview[k]) / (i + 1)));
+    }
+  }
   const spread = Math.max(0.05, ...pts.map((p) => angle(p, overview)));
   const overviewZoom = clamp(0.78 / Math.sin(Math.min(spread, 1.5)), 1, MAX_ZOOM);
 

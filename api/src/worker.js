@@ -110,7 +110,7 @@ function count(steps, cf) {
   // The newcomer funnel per country too (arrived, stayed five seconds, first city, a picture or video saved): counts only.
   if (cc) for (const s of steps.filter((x) => BY_CC.has(x))) steps.push(`${s}_cc_${cc}`);
   for (const step of steps) {
-    if (!STEPS.has(step) && !WANTED.test(step) && !SOURCE.test(step) && !PROFILE.test(step) && !/^fl_[ab](_(hi|lo))?_(watched|save|share)$/.test(step) && !/^rv_[ab](_(own|keep|route|save|share))?$/.test(step) && !/^((fresh|fresh_5s|fresh_city1|video|image)_)?cc_[A-Z]{2}$/.test(step)) continue;
+    if (!STEPS.has(step) && !WANTED.test(step) && !SOURCE.test(step) && !PROFILE.test(step) && !/^(fl|vw)_[ab](_(hi|lo))?_(watched|save|share)$/.test(step) && !/^rv_[ab](_(own|keep|route|save|share))?$/.test(step) && !/^((fresh|fresh_5s|fresh_city1|video|image)_)?cc_[A-Z]{2}$/.test(step)) continue;
     const key = `${day}|${step}`;
     tally.set(key, (tally.get(key) || 0) + 1);
     waiting++;

@@ -37,7 +37,8 @@ const index = rows.map(([name, cc, lat, lon, pop, zhName = '']) => {
   return entry;
 });
 for (const [name, cc, lat, lon, zh = ''] of places.extra) {
-  index.push({ city: { name, zh, cc, lat, lon }, pop: 0, keys: [norm(name)], zh: zh ? [norm(zh)] : [], country: [] });
+  const names = zh.split(' ').filter(Boolean); // the first is shown; the others are other ways people write it
+  index.push({ city: { name, zh: names[0] || '', cc, lat, lon }, pop: 0, keys: [norm(name)], zh: names.map(norm), country: [] });
 }
 
 export function searchCities(query, limit = 8) {

@@ -40,4 +40,15 @@ export default {
   'Seville|ES': ['塞維亞'], 'Granada|ES': ['格拉納達'], 'Dubrovnik|HR': ['杜布羅夫尼克'], 'Split|HR': ['斯普利特'],
   'Salzburg|AT': ['薩爾斯堡'], 'Medellín|CO': ['麥德林', 'Medellin'], 'Hagåtña|GU': ['關島', 'Guam'], 'Male|MV': ['馬爾地夫 馬列'],
   'Salvador|BR': ['薩爾瓦多'], 'Curitiba|BR': ['庫里奇巴'], 'Port-au-Prince|HT': ['太子港'], 'Bamako|ML': ['巴馬科'],
+  // cities that showed in English among Chinese names (most visitors read Chinese, and most searches that find nothing are in Chinese)
+  'Sakai|JP': ['堺'], 'Shizuoka|JP': ['靜岡'], 'Okayama|JP': ['岡山'], 'Hamamatsu|JP': ['濱松'], 'Niigata|JP': ['新潟'], 'Utsunomiya|JP': ['宇都宮'], 'Nagasaki|JP': ['長崎'], 'Hirakata|JP': ['枚方'],
+  'Toyonaka|JP': ['豐中'], 'Nagano|JP': ['長野'], 'Iwaki|JP': ['磐城'], 'Suita|JP': ['吹田'], 'Wakayama|JP': ['和歌山'], 'Tokorozawa|JP': ['所澤'], 'Kochi|JP': ['高知'], 'Takamatsu|JP': ['高松'],
+  'Akita|JP': ['秋田'], 'Miyazaki|JP': ['宮崎'], 'Kasugai|JP': ['春日井'], 'Ichihara|JP': ['市原'], 'Maebashi|JP': ['前橋'], 'Ibaraki|JP': ['茨木'], 'Yao|JP': ['八尾'], 'Tokushima|JP': ['德島'],
+  'Yamagata|JP': ['山形'], 'Mito|JP': ['水戶'], 'Hachinohe|JP': ['八戶'], 'Neyagawa|JP': ['寢屋川'], 'Sōka|JP': ['草加'], 'Chōfu|JP': ['調布'], 'Nagaoka|JP': ['長岡'], 'Itami|JP': ['伊丹'],
+  'Uji|JP': ['宇治'], 'Kōfu|JP': ['甲府'], 'Hitachi|JP': ['日立'], 'Tsukuba|JP': ['筑波'], 'Tomakomai|JP': ['苫小牧'], 'Takaoka|JP': ['高岡'], 'Saga|JP': ['佐賀'], 'Matsue|JP': ['松江'],
+  'Otaru|JP': ['小樽'], 'Urayasu|JP': ['浦安'], 'Kuwana|JP': ['桑名'], 'Isesaki|JP': ['伊勢崎'], 'Tajimi|JP': ['多治見'], 'Izumisano|JP': ['泉佐野'], 'Kameoka|JP': ['龜岡'], 'Yonezawa|JP': ['米澤'],
+  'Onomichi|JP': ['尾道'], 'Kashiwazaki|JP': ['柏崎'], 'Seongnam-si|KR': ['城南'], 'Ulsan|KR': ['蔚山'], 'Anyang-si|KR': ['安養'], 'Uijeongbu-si|KR': ['議政府'], 'Masan|KR': ['馬山'], 'Kimhae|KR': ['金海'],
+  'Gunsan|KR': ['群山'], 'Sejong|KR': ['世宗'], 'Icheon-si|KR': ['利川'], 'Haiphong|VN': ['海防'], 'Cần Thơ|VN': ['芹苴'], 'Vũng Tàu|VN': ['頭頓'], 'Phan Thiết|VN': ['藩切'], 'Cam Ranh|VN': ['金蘭'],
+  'Yuanlin|TW': ['員林'], 'Donggang|TW': ['東港'], 'Hengchun|TW': ['恆春'], 'Banjarmasin|ID': ['馬辰'], 'Mataram|ID': ['馬塔蘭'], 'Kupang|ID': ['古邦'], 'Zamboanga|PH': ['三寶顏'], 'Pasay|PH': ['帕賽'],
+  'Rizhao|CN': ['日照'], 'Changzhi|CN': ['長治'], 'Sepang|MY': ['雪邦'], 'Ampang|MY': ['安邦'], 'Putrajaya|MY': ['布城'],
 };
