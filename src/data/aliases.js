@@ -51,4 +51,5 @@ export default {
   'Gunsan|KR': ['群山'], 'Sejong|KR': ['世宗'], 'Icheon-si|KR': ['利川'], 'Haiphong|VN': ['海防'], 'Cần Thơ|VN': ['芹苴'], 'Vũng Tàu|VN': ['頭頓'], 'Phan Thiết|VN': ['藩切'], 'Cam Ranh|VN': ['金蘭'],
   'Yuanlin|TW': ['員林'], 'Donggang|TW': ['東港'], 'Hengchun|TW': ['恆春'], 'Banjarmasin|ID': ['馬辰'], 'Mataram|ID': ['馬塔蘭'], 'Kupang|ID': ['古邦'], 'Zamboanga|PH': ['三寶顏'], 'Pasay|PH': ['帕賽'],
   'Rizhao|CN': ['日照'], 'Changzhi|CN': ['長治'], 'Sepang|MY': ['雪邦'], 'Ampang|MY': ['安邦'], 'Putrajaya|MY': ['布城'],
+  'Nara-shi|JP': ['奈良', 'Nara'],
 };
