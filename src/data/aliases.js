@@ -53,4 +53,5 @@ export default {
   'Rizhao|CN': ['日照'], 'Changzhi|CN': ['長治'], 'Sepang|MY': ['雪邦'], 'Ampang|MY': ['安邦'], 'Putrajaya|MY': ['布城'],
   'Nara-shi|JP': ['奈良', 'Nara'],
   'George Town|MY': ['檳城 檳榔嶼 喬治市', 'Penang'], 'Panaji|IN': ['果阿 帕納吉', 'Goa'],
+  'Jinghong|CN': ['西雙版納 景洪'], 'Niagara Falls|CA': ['尼加拉瀑布 尼亞加拉瀑布'], 'Yellowknife|CA': ['黃刀鎮 耶洛奈夫'], 'Malacca|MY': ['馬六甲 麻六甲', 'Melaka'], 'Batam|ID': ['巴淡島 巴淡'],
 };
