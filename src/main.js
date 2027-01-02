@@ -283,7 +283,7 @@ function tick(now) {
   if (t >= timeline.total) {
     const own = !state.sample && !recording && !glimpse;
     // Saw their own trip through to the end. One city alone is not a trip yet, so it is not counted.
-    if (own && state.stops.length > 1) { step('watched'); wr('watched'); step(`watched_stops_${stopsGroup()}`); }
+    if (own && state.stops.length > 1) { step('watched'); step(`${source}_watched`); wr('watched'); step(`watched_stops_${stopsGroup()}`); }
     else if (state.sample && !glimpse) step('fresh_watched'); // a newcomer let the sample play to the end
     const full = document.body.classList.contains('watching');
     stop();
@@ -388,7 +388,7 @@ function addStop(...cities) {
   commit({ keepView: !first });
   list.scrollTop = list.scrollHeight;
   step('city1'); if (first) { step('fresh_city1'); step(`${source}_city1`); if (IN_APP) step('fresh_app_city1'); } // someone who had not started yet
-  if (state.stops.length >= 3) step('city3');
+  if (state.stops.length >= 3) { step('city3'); step(`${source}_city3`); }
   if (byFriend()) step(`rv_${RV}_route`); // a friend's visitor now has a route of their own
   return first;
 }
