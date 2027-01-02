@@ -62,6 +62,22 @@ const LITE = true;
 // 2027-01-01: more people downloaded and shared. The counts keep the name they had as group b.
 const WR = 'b';
 const WORLD = true;
+// An experiment on the ending: for half of the browsers (group b) the picture, the video's last frame and the share
+// text name only what the traveller is ahead of: a rank only in the top tenth, otherwise how many travellers are
+// behind them or the farthest place they reached, and the rival they last passed instead of the one still ahead.
+// The other half (a) keep the plain rank. Drawn once and kept, counted apart. On this computer ?flatter=1 picks b, ?flatter=0 a.
+const FL = (() => {
+  const forced = ON_THIS_COMPUTER && new URLSearchParams(location.search).get('flatter');
+  if (forced !== null && forced !== false) return forced === '0' ? 'a' : 'b';
+  let arm = null;
+  try { arm = localStorage.getItem('travel-year:fl'); } catch { /* private mode */ }
+  if (arm !== 'a' && arm !== 'b') {
+    arm = Math.random() < 0.5 ? 'a' : 'b';
+    try { localStorage.setItem('travel-year:fl', arm); } catch { /* keeps this visit's draw only */ }
+  }
+  return arm;
+})();
+const FLATTER = FL === 'b';
 // A sound experiment: for half of the browsers (group b) a recorded video carries a soundtrack made in the
 // browser (src/sound.js). Drawn once and kept, counted apart. On this computer ?sound=1 picks b and ?sound=0 picks a.
 const SN = (() => {
@@ -86,6 +102,7 @@ function wr(what) {
   step(`sn_${SN}_${what}`);
   const { rank, of } = rankAmong(timeline.stats.km);
   step(`wr_${WR}_${rank * 2 <= of ? 'hi' : 'lo'}_${what}`);
+  step(`fl_${FL}_${what}`); step(`fl_${FL}_${rank * 2 <= of ? 'hi' : 'lo'}_${what}`);
 }
 // The seeded start made no difference in its experiment and is off; ?seed still previews it on this computer.
 const SD = SEED !== null && SEED !== false && SEED !== '0' ? 'b' : 'a';
@@ -127,7 +144,7 @@ function shareLink() {
   return `${location.origin}${BASE}${lang === 'en' ? 'en/' : ''}#go=${go}${rest ? `&${rest}` : ''}`;
 }
 // What goes out with a shared picture or video: the year in one line, and the link to tap.
-const caption = () => `${captionLine(timeline.stats, state.year, lang, WORLD)}\n${shareLink()}`;
+const caption = () => `${captionLine(timeline.stats, state.year, lang, WORLD, FLATTER)}\n${shareLink()}`;
 function fromLink() {
   // The trip rides in the #fragment; the "open in Chrome" hand-off has to use ?query instead.
   const inHash = new URLSearchParams(location.hash.slice(1));
@@ -235,7 +252,7 @@ function paint(t = timeline.still) {
   }
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const frame = playing ? frameAt(timeline, t) : stillFrame();
-  draw(ctx, w, h, timeline, frame, { ...state, year: /^\d{1,3}$/.test(state.year) ? '' : state.year, localNames: LOCAL_NAMES, world: WORLD, lang, pulse: waiting() ? (idleT * 0.6) % 1 : null, mark: isSupporter() ? signature() : SITE, markStyle: isSupporter() ? '' : MARK_TRY, moving: Boolean(dragFrom?.moved) });
+  draw(ctx, w, h, timeline, frame, { ...state, year: /^\d{1,3}$/.test(state.year) ? '' : state.year, localNames: LOCAL_NAMES, world: WORLD, flatter: FLATTER, lang, pulse: waiting() ? (idleT * 0.6) % 1 : null, mark: isSupporter() ? signature() : SITE, markStyle: isSupporter() ? '' : MARK_TRY, moving: Boolean(dragFrom?.moved) });
 }
 
 function tick(now) {
@@ -945,7 +962,7 @@ $('spreadCopy').append(document.createElement('span'));
 $('spreadSkip').addEventListener('click', () => { $('spread').hidden = true; setTimeout(askOpinion, 900); });
 $('spreadSend').addEventListener('click', () => {
   step('spread_send'); step(`th_${TH}_send`); step('share'); wr('share'); if (byFriend()) step(`rv_${RV}_share`);
-  const text = captionLine(timeline.stats, state.year, lang, WORLD);
+  const text = captionLine(timeline.stats, state.year, lang, WORLD, FLATTER);
   const post = `https://www.threads.net/intent/post?text=${encodeURIComponent(`${text}\n${shareLink()}`)}`;
   // Inside another app's browser a new window is often refused, so the page itself goes there.
   if (IN_APP) location.href = post; else window.open(post, '_blank', 'noopener');

@@ -210,6 +210,11 @@ export function buildTimeline(stops) {
       km, legs: legs.length, cities: cityKeys.size,
       countries: new Set(stops.map((s) => s.cc)).size,
       allAir: legs.every((l) => !l.ground),
+      far: stops.slice(1).reduce((best, st) => {
+        const rad = Math.PI / 180, a = stops[0], h = Math.sin((st.lat - a.lat) * rad / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(st.lat * rad) * Math.sin((st.lon - a.lon) * rad / 2) ** 2;
+        const d = 2 * 6371 * Math.asin(Math.sqrt(h));
+        return d > best.km ? { km: d, stop: st } : best;
+      }, { km: 0, stop: null }),
     },
   };
 }
@@ -471,7 +476,7 @@ export function globeAt(W, H, fr, x, y) {
   return lonLat([c[0] * z + e[0] * px + n[0] * py, c[1] * z + e[1] * px + n[1] * py, c[2] * z + n[2] * py]);
 }
 
-export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', moving = false, mark = '', markStyle = '', color = 'blue', line = 'solid', lang = 'zh', localNames = false, world = false, pulse = null } = {}) {
+export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', moving = false, mark = '', markStyle = '', color = 'blue', line = 'solid', lang = 'zh', localNames = false, world = false, flatter = false, pulse = null } = {}) {
   const T = themed(theme, color);
   const { u, cx, cy, shape } = layout(W, H);
   const R = layout(W, H).R * fr.zoom;
@@ -778,14 +783,27 @@ export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', m
       const gap = next ? next.km - km : 0;
       const short = gap < 100 ? Math.round(gap * 10) / 10 : nf.format(Math.round(gap));
       const zh = lang === 'zh';
+      // The flattering ending names only what the traveller is ahead of: the one they last passed, never the one still ahead.
+      const passed = flatter && next && below >= 0 && km - rivals[below].km >= 1 ? rivals[below] : null;
+      const lead = passed ? km - passed.km : 0, ahead = lead < 100 ? Math.round(lead * 10) / 10 : nf.format(Math.round(lead));
       const head = !next ? (zh ? '排行榜上已經沒有對手了' : 'No one left to beat')
+        : passed ? (zh ? `比${passed.name.zh}還遠 ${ahead} 公里` : `${ahead} km further than ${passed.name.en}`)
+        : flatter ? '' // nothing passed by a clear margin yet: no line rather than a gap to someone ahead
         : zh ? `離${next.name.zh}還差 ${short} 公里` : `${short} km behind ${next.name.en}`;
-      const tail = next ? next.quip[lang] : zh ? '連北極燕鷗的一生都輸給你' : "Even an Arctic tern's lifetime falls short";
+      const tail = passed ? passed.quip[lang] : flatter && next ? '' : next ? next.quip[lang] : zh ? '連北極燕鷗的一生都輸給你' : "Even an Arctic tern's lifetime falls short";
       const square = shape === 'square'; // no room above the stamps there, so it sits under the year
       const room = wide ? 470 * u : square ? 430 * u : W - 2 * m;
       // among everyone who made one here, not among history's travellers
       const among = world ? rankAmong(s.km) : null;
-      const place = !among ? '' : zh ? `Travel Year ${nf.format(among.of)} 位旅人中的第 ${nf.format(among.rank)} 名` : `#${nf.format(among.rank)} of ${nf.format(among.of)} Travel Year travellers`;
+      const rankLine = !among ? '' : zh ? `Travel Year ${nf.format(among.of)} 位旅人中的第 ${nf.format(among.rank)} 名` : `#${nf.format(among.rank)} of ${nf.format(among.of)} Travel Year travellers`;
+      // ...and a rank only when it is one to show off (the top tenth). Otherwise how many travellers are behind them,
+      // and when that is few, the farthest place they reached.
+      const behindThem = among ? among.of - among.rank : 0, farAt = s.far && s.far.stop;
+      const farName = farAt && (zh && farAt.zh ? farAt.zh : farAt.name);
+      const place = !among || !flatter || among.rank * 10 <= among.of ? rankLine
+        : behindThem >= 100 ? (zh ? `超過 Travel Year 上 ${nf.format(behindThem)} 位旅人` : `Ahead of ${nf.format(behindThem)} Travel Year travellers`)
+        : farAt && s.far.km >= 1 ? (zh ? `最遠到${farName}，離出發地 ${nf.format(Math.round(s.far.km))} 公里` : `As far as ${farName}: ${nf.format(Math.round(s.far.km))} km from the start`)
+        : '';
       const tight = square || wide; // no room for a third line there, so the quip gives way
       const up = place && !tight ? 52 * u : 0;
       const y = (square ? m + 192 * u : bottom - (wide ? 476 : 300) * u) + (1 - rise) * 18 * u - (markStyle === 'b' && !square ? 44 * u : 0) - up;
@@ -817,7 +835,9 @@ export function draw(ctx, W, H, tl, fr, { theme = 'day', name = '', year = '', m
       ['oval', s.cities, one(s.cities, 'CITY', 'CITIES'), String(year), 6],
       ['ticket', s.legs, s.allAir ? one(s.legs, 'FLIGHT', 'FLIGHTS') : one(s.legs, 'JOURNEY', 'JOURNEYS'), String(year), -4],
       // distance as laps of the equator: "0.5×" reads faster than a five-digit number
-      ['box', `${laps.toFixed(laps < 0.1 ? 2 : 1)}×`, 'AROUND THE EARTH', `${nf.format(Math.round(s.km))} KM`, 5],
+      // ...but less than one lap reads as small, so the flattering ending stamps the distance itself
+      flatter && laps < 1 ? ['box', nf.format(Math.round(s.km)), 'KILOMETRES', String(year), 5]
+        : ['box', `${laps.toFixed(laps < 0.1 ? 2 : 1)}×`, 'AROUND THE EARTH', `${nf.format(Math.round(s.km))} KM`, 5],
     ];
     const size = shape === 'square' ? 0.86 : 1;
     const colW = (W - 2 * m) / 4;
