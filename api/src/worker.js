@@ -99,14 +99,18 @@ let tally = new Map();
 let waiting = 0;
 let since = Date.now();
 const PROFILE = /^bl_[a-z]{2,3}(-[a-z]{2,4})?$/; // the browser's language, e.g. bl_zh-tw
+const BY_CC = new Set(['fresh', 'fresh_5s', 'fresh_city1', 'video', 'image']);
 function count(steps, cf) {
   if (!Array.isArray(steps)) return;
   const day = today();
   steps = steps.slice(0, 20);
   // Which country the day's visitors connect from: a count per country, nothing about any one visitor.
-  if (steps.includes('visit') && cf && /^[A-Z]{2}$/.test(cf.country || '')) steps.push(`cc_${cf.country}`);
+  const cc = cf && /^[A-Z]{2}$/.test(cf.country || '') ? cf.country : '';
+  if (cc && steps.includes('visit')) steps.push(`cc_${cc}`);
+  // The newcomer funnel per country too (arrived, stayed five seconds, first city, a picture or video saved): counts only.
+  if (cc) for (const s of steps.filter((x) => BY_CC.has(x))) steps.push(`${s}_cc_${cc}`);
   for (const step of steps) {
-    if (!STEPS.has(step) && !WANTED.test(step) && !SOURCE.test(step) && !PROFILE.test(step) && !/^cc_[A-Z]{2}$/.test(step)) continue;
+    if (!STEPS.has(step) && !WANTED.test(step) && !SOURCE.test(step) && !PROFILE.test(step) && !/^((fresh|fresh_5s|fresh_city1|video|image)_)?cc_[A-Z]{2}$/.test(step)) continue;
     const key = `${day}|${step}`;
     tally.set(key, (tally.get(key) || 0) + 1);
     waiting++;
@@ -303,7 +307,7 @@ export default {
       if (req.method === 'GET' && name === 'total') return reply({ total: await total(db) });
       if (req.method !== 'POST') return reply({ error: 'not found' }, 404);
       const body = await req.json().catch(() => ({}));
-      count(Array.isArray(body.steps) ? body.steps.filter((s) => !/^cc_/.test(s)) : [], req.cf); // the country comes from the connection, never from the page
+      count(Array.isArray(body.steps) ? body.steps.filter((s) => !/(^|_)cc_/.test(s)) : [], req.cf); // the country comes from the connection, never from the page
       flush(db, ctx);
       if (name === 'step') {
         if (env.DEV === '1' && body.flush) { since = 0; await flush(db); }
