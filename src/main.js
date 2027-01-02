@@ -1,3 +1,4 @@
+import './made.js'; // first: a short link's code becomes its trip before anything reads the address
 import '@fontsource-variable/archivo/wdth.css';
 import './style.css';
 import Sortable from 'sortablejs';
