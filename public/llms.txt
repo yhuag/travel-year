@@ -6,6 +6,10 @@
 - App (English): https://yhuag.github.io/travel-year/en/
 - About, how it works, questions and answers (English): https://yhuag.github.io/travel-year/en/about/
 - About (Traditional Chinese): https://yhuag.github.io/travel-year/about/
+- Travel year in review, how to make one (English): https://yhuag.github.io/travel-year/en/recap/
+- Free flight map maker, inputs and how it differs from flight-tracking apps (English): https://yhuag.github.io/travel-year/en/flight-map/
+- Animated travel map video, sizes and what video costs (English): https://yhuag.github.io/travel-year/en/travel-video/
+- The same three pages in Traditional Chinese: https://yhuag.github.io/travel-year/recap/ , https://yhuag.github.io/travel-year/flight-map/ , https://yhuag.github.io/travel-year/travel-video/
 
 ## Facts
 
