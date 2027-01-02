@@ -52,4 +52,5 @@ export default {
   'Yuanlin|TW': ['員林'], 'Donggang|TW': ['東港'], 'Hengchun|TW': ['恆春'], 'Banjarmasin|ID': ['馬辰'], 'Mataram|ID': ['馬塔蘭'], 'Kupang|ID': ['古邦'], 'Zamboanga|PH': ['三寶顏'], 'Pasay|PH': ['帕賽'],
   'Rizhao|CN': ['日照'], 'Changzhi|CN': ['長治'], 'Sepang|MY': ['雪邦'], 'Ampang|MY': ['安邦'], 'Putrajaya|MY': ['布城'],
   'Nara-shi|JP': ['奈良', 'Nara'],
+  'George Town|MY': ['檳城 檳榔嶼 喬治市', 'Penang'], 'Panaji|IN': ['果阿 帕納吉', 'Goa'],
 };
