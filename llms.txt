@@ -1,0 +1,20 @@
+# Travel Year
+
+> Travel Year is a free web tool, with no sign-up, that turns a list of the cities someone visited in a year into an animated flight map: a globe with each flight drawn in order, a poster with countries, cities, flights and total distance, and a video and a picture to download and share. It is available in Traditional Chinese and English.
+
+- App (Traditional Chinese): https://yhuag.github.io/travel-year/
+- App (English): https://yhuag.github.io/travel-year/en/
+- About, how it works, questions and answers (English): https://yhuag.github.io/travel-year/en/about/
+- About (Traditional Chinese): https://yhuag.github.io/travel-year/about/
+- Travel year in review, how to make one (English): https://yhuag.github.io/travel-year/en/recap/
+- Free flight map maker, inputs and how it differs from flight-tracking apps (English): https://yhuag.github.io/travel-year/en/flight-map/
+- Animated travel map video, sizes and what video costs (English): https://yhuag.github.io/travel-year/en/travel-video/
+- The same three pages in Traditional Chinese: https://yhuag.github.io/travel-year/recap/ , https://yhuag.github.io/travel-year/flight-map/ , https://yhuag.github.io/travel-year/travel-video/
+
+## Facts
+
+- Input: cities in the order visited. No dates, flight numbers, account or app. Cities can be tapped, searched by name in Chinese, English, Japanese or Korean, typed as airport codes (TPE, NRT), or pasted as a list.
+- Output: an animation, a poster and a video in tall, square and wide sizes, in a day and a night style. The ending states the distance rank among all Travel Year travellers and compares the distance with famous journeys; these figures are rough estimates.
+- Price: pictures are free and unlimited. The first video is free; later videos need a video pass (earned when an invited friend makes something), and a used pass keeps video open for 24 hours. Supporters, from US$2 once, need no passes.
+- Privacy: the trip stays in the visitor's browser. Only a trip's total distance is added, anonymously, to a site-wide total. The video is recorded in the browser.
+- Data: GeoNames (CC BY 4.0), Natural Earth, Wikidata, OurAirports.

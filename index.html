@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <title>Travel Year：把一整年的旅行畫成一張航線圖</title>
+    <meta name="description" content="點幾個城市，就能得到一段年度航線影片與一張圖片：國家、城市、航段、里程，還有你在旅行家排行榜上的名次。免費、免註冊。" />
+    <meta property="og:title" content="Travel Year：把一整年的旅行畫成一張航線圖" />
+    <meta property="og:description" content="點幾個城市，就能得到一段年度航線影片與一張圖片。免費、免註冊。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_TW" />
+    <link rel="alternate" hreflang="zh-Hant" href="https://yhuag.github.io/travel-year/zh/" />
+    <link rel="alternate" hreflang="x-default" href="https://yhuag.github.io/travel-year/" />
+    <link rel="alternate" hreflang="en" href="https://yhuag.github.io/travel-year/en/" />
+    <meta property="og:url" content="https://yhuag.github.io/travel-year/" />
+    <meta property="og:image" content="https://yhuag.github.io/travel-year/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#14213D" />
+    <link rel="sitemap" type="application/xml" href="sitemap.xml" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Travel Year", "url": "https://yhuag.github.io/travel-year/", "applicationCategory": "TravelApplication", "operatingSystem": "Any (web browser)", "inLanguage": ["zh-Hant", "en"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://yhuag.github.io/travel-year/og.jpg", "description": "點幾個城市，就能得到一段年度航線影片與一張圖片：國家、城市、航段、里程與名次。免費、免註冊。 A free, no-sign-up web tool that turns the cities you visited this year into an animated flight-map video and picture."}</script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2314213D'/%3E%3Cpath d='M6 20 Q16 2 26 14' fill='none' stroke='%23FF6B1A' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <script>
+      // The page is written in Chinese and switched to English by the app. For an English visitor,
+      // keep it out of sight until that has happened, so no Chinese flashes by. Same rule as src/i18n.js.
+      (function () {
+        var ok = function (v) { return v === 'en' || v === 'zh' ? v : null; }, saved = null;
+        try { saved = localStorage.getItem('travel-year:lang'); } catch (e) {}
+        // /en/ and /zh/ are already written in their language. Someone who chose the other one on this device is taken to it.
+        var at = location.pathname.match(/\/(en|zh)\/(index\.html)?$/);
+        if (at) { if (ok(saved) && saved !== at[1]) location.replace('../' + saved + '/' + location.search + location.hash); return; }
+        var lang = ok(new URLSearchParams(location.search).get('lang')) || ok(saved) || ((navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en');
+        if (lang !== 'en') return;
+        var root = document.documentElement;
+        root.lang = 'en'; root.classList.add('wait-lang');
+        document.title = 'Travel Year: your year of travel as one flight map';
+        setTimeout(function () { root.classList.remove('wait-lang'); }, 3000); // never leave the page blank
+      })();
+    </script>
+    <style>.wait-lang body{visibility:hidden}</style>
+    <script type="module" crossorigin src="./assets/index-BXydtCbZ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CodXY763.css">
+  </head>
+  <body>
+    <p class="in-app" data-in-app hidden>
+      <span data-t="inApp">這是 App 的內建瀏覽器，無法下載圖片和影片。請點右上角「⋯」選「在瀏覽器中開啟」。</span>
+      <a data-open-chrome data-t="openChrome" href="#" hidden>用 Chrome 開啟</a>
+    </p>
+    <p class="board" id="board" hidden><span id="boardText"></span><span class="board-bar"><i id="boardBar"></i></span><span id="boardNext"></span></p>
+    <main class="app">
+      <aside class="panel">
+        <header class="brand">
+          <button id="lang" type="button" class="lang" data-t="switchTo" data-t-label="switchLabel">EN</button>
+          <p class="mark">Travel Year</p>
+          <h1 data-t="heading">我的年度飛行旅程</h1>
+          <p data-t="intro">加入 2026 年去過的城市，就會畫成一張會動的航線圖。</p>
+          <button id="firstGo" type="button" class="first-go" hidden></button>
+          <button id="seedNot" type="button" class="seed-not" hidden></button>
+          <div id="guest" class="guest" hidden>
+            <button id="guestOwn" type="button" class="primary" data-t="guestOwn">做我自己的</button>
+            <button id="guestKeep" type="button" data-t="guestKeep">用這條路線改</button>
+          </div>
+        </header>
+
+        <p id="guide" class="guide" data-t="guide" hidden>你 2026 年從哪裡出發？點一個城市開始。</p>
+        <div class="search">
+          <input id="search" type="text" role="combobox" aria-expanded="false" aria-controls="results"
+                 data-t-label="searchLabel" aria-label="加入城市" data-t-placeholder="searchPlaceholder" placeholder="加入城市，或貼上整串：台北、東京、TPE-NRT" autocomplete="off" />
+          <ul id="results" role="listbox" hidden></ul>
+        </div>
+
+        <div id="photoRow" class="photo-row" hidden>
+          <button id="photoPick" type="button" data-t="photoPick">選今年的照片，自動加入城市</button>
+          <button id="photoFiles" type="button" class="quiet" data-t="photoFiles">改從檔案選</button>
+          <input id="photoIn" type="file" accept="image/*" multiple hidden />
+          <input id="photoFilesIn" type="file" accept="image/jpeg,image/heic,application/octet-stream" multiple hidden />
+          <p id="photoNote" class="photo-note" data-t="photoNote">照片只在你的手機上讀取地點，不會上傳。</p>
+        </div>
+
+        <div id="picker" class="picker" data-t-label="pickerLabel" aria-label="點一下加入城市"></div>
+
+        <p class="order-tip" data-t="orderTip">照去的順序排就好，不用填日期。按住一列可以拖曳調整。</p>
+
+        <ol id="stops" class="stops" data-t-label="stopsLabel" aria-label="行程順序"></ol>
+        <p id="empty" class="empty" data-t="empty" hidden>還沒有行程。先加入出發的城市，再照順序加入每個城市，不用填日期。</p>
+
+        <div class="list-actions">
+          <button id="home" type="button" data-t="home">回到出發地</button>
+          <button id="clear" type="button" data-t="clear">清空行程</button>
+        </div>
+
+        <div class="who">
+          <label><span data-t="name">我的名字</span><input id="name" type="text" data-t-placeholder="namePlaceholder" placeholder="顯示在圖上的名字" maxlength="28" /></label>
+          <label><span data-t="year">年份</span><input id="year" type="text" inputmode="numeric" maxlength="4" /></label>
+        </div>
+
+        <footer class="output">
+          <section class="group" aria-labelledby="styleHead">
+            <h2 id="styleHead" data-t="sectionStyle">圖片樣式</h2>
+            <div class="field"><span data-t="rowFormat">比例</span>
+              <div class="choice" role="group" data-t-label="formatLabel" aria-label="畫面比例">
+                <button type="button" data-format="tall" data-t="tall">直式</button>
+                <button type="button" data-format="square" data-t="square">方形</button>
+                <button type="button" data-format="wide" data-t="wide">橫式</button>
+              </div>
+            </div>
+            <div class="field"><span data-t="rowTheme">底色</span>
+              <div class="choice" role="group" data-t-label="themeLabel" aria-label="配色">
+                <button type="button" data-theme="day" data-t="day">白晝</button>
+                <button type="button" data-theme="night" data-t="night">夜航</button>
+              </div>
+            </div>
+            <div class="field"><span data-t="rowColor">航線</span>
+              <div class="swatches" role="group" data-t-label="colorLabel" aria-label="航線顏色" id="swatches"></div>
+            </div>
+            <div class="field"><span data-t="rowLine">線條</span>
+              <div class="choice" role="group" data-t-label="lineLabel" aria-label="航線線條">
+                <button type="button" data-line="solid" data-t="solid">實線</button>
+                <button type="button" data-line="dash" data-t="dash">虛線</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="group" aria-labelledby="saveHead">
+            <h2 id="saveHead" data-t="sectionSave">看成果、下載與分享</h2>
+            <div class="actions">
+              <button id="play" type="button" class="primary" data-icon="play">播放</button>
+              <button id="png" type="button" data-icon="image"><span data-t="png">下載圖片</span></button>
+              <button id="video" type="button" data-icon="video">下載影片</button>
+              <button id="share" type="button" data-icon="link"><span data-t="share">複製連結</span></button>
+            </div>
+            <div class="extras">
+              <button id="clubOpen" type="button" class="row" hidden>
+                <span class="row-ico" data-icon="ticket" aria-hidden="true"></span>
+                <span class="row-main"><b data-t="clubRowTitle">影片券</b><small id="clubRowSub"></small></span>
+                <span class="row-side" id="clubRowSide"></span>
+              </button>
+              <button id="support" type="button" class="row" hidden>
+                <span class="row-ico" data-icon="spark" aria-hidden="true"></span>
+                <span class="row-main"><b data-t="supportRowTitle">成為支持者</b><small data-t="supportRowSub">影片無限下載、不用影片券，每天送朋友 5 張影片券</small></span>
+                <span class="row-side" aria-hidden="true">›</span>
+              </button>
+              <div id="signField" class="sign" hidden>
+                <p class="unlocked" data-t="supporterOn">你已是支持者，圖片右下角的網址已拿掉</p>
+                <label><span data-t="signLabel">想在右下角簽上自己的名字嗎？（選填）</span><input id="sign" type="text" maxlength="30" data-t-placeholder="signPlaceholder" /></label>
+                <button id="giftMake" type="button" data-icon="ticket" hidden></button>
+                <p class="keep-key" data-t="keepKey">換裝置或瀏覽器時，再貼一次收據信裡的序號就能用。</p>
+              </div>
+            </div>
+          </section>
+
+          <details class="about">
+            <summary data-t="aboutHead">資料來源與隱私</summary>
+            <p class="credits" data-t-html="credits"></p>
+          </details>
+          <p class="about-site"><a id="aboutSite" href="about/" data-t="aboutSite">關於 Travel Year</a></p>
+        </footer>
+      </aside>
+
+      <section class="stage" id="stage">
+        <canvas id="canvas" data-t-label="canvasLabel" aria-label="年度航線圖預覽。靜止時可拖曳轉動地球，點一下地球加入該處的城市。"></canvas>
+        <button id="stagePlay" type="button" class="stage-play" data-icon="play">播放</button>
+        <div id="after" class="after" hidden>
+          <button id="afterVideo" type="button" class="primary" data-icon="video"><span data-t="video">下載影片</span></button>
+          <button id="afterImage" type="button" data-icon="image"><span data-t="png">下載圖片</span></button>
+          <button id="afterEdit" type="button" class="quiet" data-t="afterEdit">繼續編輯</button>
+        </div>
+        <div id="hint" class="hint" hidden></div>
+      </section>
+    </main>
+    <div id="spread" class="opinion" role="dialog" aria-labelledby="spreadQ" hidden>
+      <p id="spreadQ"></p>
+      <p id="spreadWhy" class="opinion-sub"></p>
+      <div class="opinion-row">
+        <button type="button" id="spreadSend" hidden></button>
+        <button type="button" id="spreadCopy" data-icon="link"></button>
+        <button type="button" id="spreadSkip" class="quiet"></button>
+      </div>
+    </div>
+    <div id="want" class="opinion" role="dialog" aria-labelledby="wantQ" hidden>
+      <p id="wantQ"></p>
+      <p id="wantWhy" class="opinion-sub"></p>
+      <div id="wantList" class="want-list"></div>
+      <form id="wantForm" class="opinion-row want-own">
+        <input id="wantText" type="text" maxlength="200" autocomplete="off" />
+        <button type="submit" id="wantSend"></button>
+      </form>
+      <button type="button" id="wantNone" class="want-none"></button>
+    </div>
+    <div id="opinion" class="opinion" hidden>
+      <p id="opinionQ"></p>
+      <div id="opinionPick" class="opinion-row">
+        <button type="button" id="opinionYes" data-t="opinionYes">喜歡</button>
+        <button type="button" id="opinionNo" data-t="opinionNo">差一點</button>
+        <button type="button" id="opinionSkip" class="quiet" data-t="opinionSkip">略過</button>
+      </div>
+      <form id="opinionForm" class="opinion-row" hidden>
+        <input id="opinionText" type="text" maxlength="200" autocomplete="off" data-t-placeholder="opinionHint" data-t-label="opinionWhat" aria-label="少了什麼？" />
+        <button type="submit" data-t="opinionSend">送出</button>
+      </form>
+    </div>
+    <p id="status" class="toast" role="status"></p>
+    <div class="save-sheet" id="saveSheet" role="dialog" aria-modal="true" aria-labelledby="saveTitle" hidden>
+      <div class="save-card">
+        <h2 id="saveTitle"></h2>
+        <div class="save-preview" id="savePreview"></div>
+        <button id="saveShare" type="button" class="primary" data-t="saveShare">分享</button>
+        <a id="saveFile" class="button" href="#" data-t="saveFile">下載</a>
+        <p class="save-tip" id="saveTip"></p>
+        <p class="save-tip" data-in-app hidden>
+          <span data-t="inAppSheet">按了沒有反應？App 的內建瀏覽器會擋下載，請點右上角的「⋯」選「在瀏覽器中開啟」。</span>
+          <a data-open-chrome data-t="openChrome" href="#" hidden>用 Chrome 開啟</a>
+        </p>
+        <button id="saveSupport" type="button" class="quiet" data-t="saveSupport" hidden>想拿掉右下角的網址？成為支持者</button>
+        <button id="saveClose" type="button" class="quiet" data-t="close">關閉</button>
+      </div>
+    </div>
+    <div class="save-sheet" id="clubSheet" role="dialog" aria-modal="true" aria-labelledby="clubTitle" hidden>
+      <div class="save-card">
+        <h2 id="clubTitle"></h2>
+        <p class="pay-lead" data-t="clubHow">朋友用你的連結做出第一張圖片，你們各得 1 張影片券。</p>
+        <div class="earned"><span class="dots" id="clubDots" aria-hidden="true"></span><span id="clubCount"></span></div>
+        <button id="clubCopy" type="button" class="primary" data-t="clubCopy">複製我的邀請連結</button>
+        <p class="save-tip" data-t="clubDay">1 張影片券 = 24 小時內影片隨你下載，改了行程也能重新下載。</p>
+        <button id="clubSupport" type="button" data-t="clubSupport">或成為支持者：不用影片券，影片無限下載</button>
+        <button id="clubClose" type="button" class="quiet" data-t="close">關閉</button>
+      </div>
+    </div>
+    <div class="save-sheet" id="paySheet" role="dialog" aria-modal="true" aria-labelledby="payTitle" hidden>
+      <form class="save-card" id="payForm">
+        <h2 id="payTitle" data-t="payTitle">支持 Travel Year</h2>
+        <p class="pay-lead" data-t="payLead">這個工具免費，也會一直免費。喜歡的話請我喝杯咖啡，你會得到：</p>
+        <ul class="pay-list">
+          <li id="payItemClub" data-t="payItemClub" hidden>影片無限下載，不用影片券；每天還有 5 張影片券可以送朋友</li>
+          <li data-t="payItem1">拿掉圖片和影片右下角的網址</li>
+          <li data-t="payItem2">或在那裡簽上自己的名字，例如 @yourname</li>
+          <li data-t="payItem3">之後新增的支持者樣式</li>
+        </ul>
+        <p class="save-tip" id="payPrice" data-t="payPrice">自由定價，最低 US$2。一次付清，之後每一年都能用。</p>
+        <a id="payGo" class="button primary" href="#" target="_blank" rel="noopener" data-t="payGo" hidden>前往付款</a>
+        <p class="save-tip" id="paySoon" data-t="paySoon" hidden>付款頁面還在準備中，很快開放。</p>
+        <label class="pay-code"><span data-t="payCode">已經付款了？貼上收據裡的序號（License key）</span><input id="payCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
+        <button id="payUnlock" type="submit" data-t="payUnlock">解鎖</button>
+        <p class="save-tip" data-t-html="payFind"></p>
+        <p class="save-tip" id="payNote" role="status"></p>
+        <button id="payClose" type="button" class="quiet" data-t="close">關閉</button>
+      </form>
+    </div>
+  </body>
+</html>

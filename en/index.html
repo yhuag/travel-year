@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <title>Travel Year: your year of travel as one flight map</title>
+    <meta name="description" content="Tap a few cities and get a flight-map video and picture of your year: countries, cities, flights, distance, and your rank among history's great travellers. Free, no sign-up." />
+    <meta property="og:title" content="Travel Year: your year of travel as one flight map" />
+    <meta property="og:description" content="Tap a few cities and get a flight-map video and picture of your year. Free, no sign-up." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
+    <link rel="alternate" hreflang="zh-Hant" href="https://yhuag.github.io/travel-year/zh/" />
+    <link rel="alternate" hreflang="x-default" href="https://yhuag.github.io/travel-year/" />
+    <link rel="alternate" hreflang="en" href="https://yhuag.github.io/travel-year/en/" />
+    <meta property="og:url" content="https://yhuag.github.io/travel-year/en/" />
+    <link rel="canonical" href="https://yhuag.github.io/travel-year/en/" />
+    <meta property="og:image" content="https://yhuag.github.io/travel-year/og-en.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#14213D" />
+    <link rel="sitemap" type="application/xml" href="../sitemap.xml" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Travel Year", "url": "https://yhuag.github.io/travel-year/", "applicationCategory": "TravelApplication", "operatingSystem": "Any (web browser)", "inLanguage": ["zh-Hant", "en"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://yhuag.github.io/travel-year/og.jpg", "description": "點幾個城市，就能得到一段年度航線影片與一張圖片：國家、城市、航段、里程與名次。免費、免註冊。 A free, no-sign-up web tool that turns the cities you visited this year into an animated flight-map video and picture."}</script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2314213D'/%3E%3Cpath d='M6 20 Q16 2 26 14' fill='none' stroke='%23FF6B1A' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <script>
+      // The page is written in Chinese and switched to English by the app. For an English visitor,
+      // keep it out of sight until that has happened, so no Chinese flashes by. Same rule as src/i18n.js.
+      (function () {
+        var ok = function (v) { return v === 'en' || v === 'zh' ? v : null; }, saved = null;
+        try { saved = localStorage.getItem('travel-year:lang'); } catch (e) {}
+        // /en/ and /zh/ are already written in their language. Someone who chose the other one on this device is taken to it.
+        var at = location.pathname.match(/\/(en|zh)\/(index\.html)?$/);
+        if (at) { if (ok(saved) && saved !== at[1]) location.replace('../' + saved + '/' + location.search + location.hash); return; }
+        var lang = ok(new URLSearchParams(location.search).get('lang')) || ok(saved) || ((navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en');
+        if (lang !== 'en') return;
+        var root = document.documentElement;
+        root.lang = 'en'; root.classList.add('wait-lang');
+        document.title = 'Travel Year: your year of travel as one flight map';
+        setTimeout(function () { root.classList.remove('wait-lang'); }, 3000); // never leave the page blank
+      })();
+    </script>
+    <style>.wait-lang body{visibility:hidden}</style>
+    <script type="module" crossorigin src="../assets/index-BXydtCbZ.js"></script>
+    <link rel="stylesheet" crossorigin href="../assets/index-CodXY763.css">
+  </head>
+  <body>
+    <p class="in-app" data-in-app hidden>
+      <span data-t="inApp">This is an in-app browser, which cannot download pictures or videos. Tap ⋯ at the top right and choose Open in browser.</span>
+      <a data-open-chrome data-t="openChrome" href="#" hidden>Open in Chrome</a>
+    </p>
+    <p class="board" id="board" hidden><span id="boardText"></span><span class="board-bar"><i id="boardBar"></i></span><span id="boardNext"></span></p>
+    <main class="app">
+      <aside class="panel">
+        <header class="brand">
+          <button id="lang" type="button" class="lang" data-t="switchTo" data-t-label="switchLabel">中文</button>
+          <p class="mark">Travel Year</p>
+          <h1 data-t="heading">My year in flights</h1>
+          <p data-t="intro">Add the cities you visited in 2026 and watch them become one animated flight map.</p>
+          <button id="firstGo" type="button" class="first-go" hidden></button>
+          <button id="seedNot" type="button" class="seed-not" hidden></button>
+          <div id="guest" class="guest" hidden>
+            <button id="guestOwn" type="button" class="primary" data-t="guestOwn">Make my own</button>
+            <button id="guestKeep" type="button" data-t="guestKeep">Start from this route</button>
+          </div>
+        </header>
+
+        <p id="guide" class="guide" data-t="guide" hidden>Where did your 2026 start? Tap a city to begin.</p>
+        <div class="search">
+          <input id="search" type="text" role="combobox" aria-expanded="false" aria-controls="results"
+                 data-t-label="searchLabel" aria-label="Add a city" data-t-placeholder="searchPlaceholder" placeholder="Add a city, or paste a list: Taipei, Tokyo, TPE-NRT" autocomplete="off" />
+          <ul id="results" role="listbox" hidden></ul>
+        </div>
+
+        <div id="photoRow" class="photo-row" hidden>
+          <button id="photoPick" type="button" data-t="photoPick">Pick this year’s photos to add cities</button>
+          <button id="photoFiles" type="button" class="quiet" data-t="photoFiles">Pick from files instead</button>
+          <input id="photoIn" type="file" accept="image/*" multiple hidden />
+          <input id="photoFilesIn" type="file" accept="image/jpeg,image/heic,application/octet-stream" multiple hidden />
+          <p id="photoNote" class="photo-note" data-t="photoNote">Photos are read on your device for their location only. Nothing is uploaded.</p>
+        </div>
+
+        <div id="picker" class="picker" data-t-label="pickerLabel" aria-label="Tap to add a city"></div>
+
+        <p class="order-tip" data-t="orderTip">Just list them in the order you went. No dates needed. Press and hold a row to drag it.</p>
+
+        <ol id="stops" class="stops" data-t-label="stopsLabel" aria-label="Trip order"></ol>
+        <p id="empty" class="empty" data-t="empty" hidden>No cities yet. Add where you started, then each city in order. No dates needed.</p>
+
+        <div class="list-actions">
+          <button id="home" type="button" data-t="home">Back to start</button>
+          <button id="clear" type="button" data-t="clear">Clear trip</button>
+        </div>
+
+        <div class="who">
+          <label><span data-t="name">My name</span><input id="name" type="text" data-t-placeholder="namePlaceholder" placeholder="Name shown on the picture" maxlength="28" /></label>
+          <label><span data-t="year">Year</span><input id="year" type="text" inputmode="numeric" maxlength="4" /></label>
+        </div>
+
+        <footer class="output">
+          <section class="group" aria-labelledby="styleHead">
+            <h2 id="styleHead" data-t="sectionStyle">Picture style</h2>
+            <div class="field"><span data-t="rowFormat">Shape</span>
+              <div class="choice" role="group" data-t-label="formatLabel" aria-label="Shape">
+                <button type="button" data-format="tall" data-t="tall">Tall</button>
+                <button type="button" data-format="square" data-t="square">Square</button>
+                <button type="button" data-format="wide" data-t="wide">Wide</button>
+              </div>
+            </div>
+            <div class="field"><span data-t="rowTheme">Theme</span>
+              <div class="choice" role="group" data-t-label="themeLabel" aria-label="Theme">
+                <button type="button" data-theme="day" data-t="day">Day</button>
+                <button type="button" data-theme="night" data-t="night">Night</button>
+              </div>
+            </div>
+            <div class="field"><span data-t="rowColor">Route</span>
+              <div class="swatches" role="group" data-t-label="colorLabel" aria-label="Route colour" id="swatches"></div>
+            </div>
+            <div class="field"><span data-t="rowLine">Line</span>
+              <div class="choice" role="group" data-t-label="lineLabel" aria-label="Route line">
+                <button type="button" data-line="solid" data-t="solid">Solid</button>
+                <button type="button" data-line="dash" data-t="dash">Dashed</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="group" aria-labelledby="saveHead">
+            <h2 id="saveHead" data-t="sectionSave">Watch, download, share</h2>
+            <div class="actions">
+              <button id="play" type="button" class="primary" data-icon="play">Play</button>
+              <button id="png" type="button" data-icon="image"><span data-t="png">Download picture</span></button>
+              <button id="video" type="button" data-icon="video">Download video</button>
+              <button id="share" type="button" data-icon="link"><span data-t="share">Copy link</span></button>
+            </div>
+            <div class="extras">
+              <button id="clubOpen" type="button" class="row" hidden>
+                <span class="row-ico" data-icon="ticket" aria-hidden="true"></span>
+                <span class="row-main"><b data-t="clubRowTitle">Video passes</b><small id="clubRowSub"></small></span>
+                <span class="row-side" id="clubRowSide"></span>
+              </button>
+              <button id="support" type="button" class="row" hidden>
+                <span class="row-ico" data-icon="spark" aria-hidden="true"></span>
+                <span class="row-main"><b data-t="supportRowTitle">Become a supporter</b><small data-t="supportRowSub">Unlimited video downloads, no passes, 5 a day for friends</small></span>
+                <span class="row-side" aria-hidden="true">›</span>
+              </button>
+              <div id="signField" class="sign" hidden>
+                <p class="unlocked" data-t="supporterOn">You are a supporter: the site address is off your picture</p>
+                <label><span data-t="signLabel">Sign the bottom-right corner? (optional)</span><input id="sign" type="text" maxlength="30" data-t-placeholder="signPlaceholder" /></label>
+                <button id="giftMake" type="button" data-icon="ticket" hidden></button>
+                <p class="keep-key" data-t="keepKey">On a new device or browser, paste the key from your receipt email again.</p>
+              </div>
+            </div>
+          </section>
+
+          <details class="about">
+            <summary data-t="aboutHead">Data sources and privacy</summary>
+            <p class="credits" data-t-html="credits"></p>
+          </details>
+          <p class="about-site"><a id="aboutSite" href="about/" data-t="aboutSite">About Travel Year</a></p>
+        </footer>
+      </aside>
+
+      <section class="stage" id="stage">
+        <canvas id="canvas" data-t-label="canvasLabel" aria-label="Preview of your flight map. When it is still, drag to turn the globe, or tap the globe to add the city there."></canvas>
+        <button id="stagePlay" type="button" class="stage-play" data-icon="play">Play</button>
+        <div id="after" class="after" hidden>
+          <button id="afterVideo" type="button" class="primary" data-icon="video"><span data-t="video">Download video</span></button>
+          <button id="afterImage" type="button" data-icon="image"><span data-t="png">Download picture</span></button>
+          <button id="afterEdit" type="button" class="quiet" data-t="afterEdit">Keep editing</button>
+        </div>
+        <div id="hint" class="hint" hidden></div>
+      </section>
+    </main>
+    <div id="spread" class="opinion" role="dialog" aria-labelledby="spreadQ" hidden>
+      <p id="spreadQ"></p>
+      <p id="spreadWhy" class="opinion-sub"></p>
+      <div class="opinion-row">
+        <button type="button" id="spreadSend" hidden></button>
+        <button type="button" id="spreadCopy" data-icon="link"></button>
+        <button type="button" id="spreadSkip" class="quiet"></button>
+      </div>
+    </div>
+    <div id="want" class="opinion" role="dialog" aria-labelledby="wantQ" hidden>
+      <p id="wantQ"></p>
+      <p id="wantWhy" class="opinion-sub"></p>
+      <div id="wantList" class="want-list"></div>
+      <form id="wantForm" class="opinion-row want-own">
+        <input id="wantText" type="text" maxlength="200" autocomplete="off" />
+        <button type="submit" id="wantSend"></button>
+      </form>
+      <button type="button" id="wantNone" class="want-none"></button>
+    </div>
+    <div id="opinion" class="opinion" hidden>
+      <p id="opinionQ"></p>
+      <div id="opinionPick" class="opinion-row">
+        <button type="button" id="opinionYes" data-t="opinionYes">Love it</button>
+        <button type="button" id="opinionNo" data-t="opinionNo">Not quite</button>
+        <button type="button" id="opinionSkip" class="quiet" data-t="opinionSkip">Skip</button>
+      </div>
+      <form id="opinionForm" class="opinion-row" hidden>
+        <input id="opinionText" type="text" maxlength="200" autocomplete="off" data-t-placeholder="opinionHint" data-t-label="opinionWhat" aria-label="What was missing?" />
+        <button type="submit" data-t="opinionSend">Send</button>
+      </form>
+    </div>
+    <p id="status" class="toast" role="status"></p>
+    <div class="save-sheet" id="saveSheet" role="dialog" aria-modal="true" aria-labelledby="saveTitle" hidden>
+      <div class="save-card">
+        <h2 id="saveTitle"></h2>
+        <div class="save-preview" id="savePreview"></div>
+        <button id="saveShare" type="button" class="primary" data-t="saveShare">Share</button>
+        <a id="saveFile" class="button" href="#" data-t="saveFile">Download</a>
+        <p class="save-tip" id="saveTip"></p>
+        <p class="save-tip" data-in-app hidden>
+          <span data-t="inAppSheet">Nothing happened? In-app browsers block downloads. Tap ⋯ at the top right and choose Open in browser.</span>
+          <a data-open-chrome data-t="openChrome" href="#" hidden>Open in Chrome</a>
+        </p>
+        <button id="saveSupport" type="button" class="quiet" data-t="saveSupport" hidden>Want the site address off your picture? Become a supporter</button>
+        <button id="saveClose" type="button" class="quiet" data-t="close">Close</button>
+      </div>
+    </div>
+    <div class="save-sheet" id="clubSheet" role="dialog" aria-modal="true" aria-labelledby="clubTitle" hidden>
+      <div class="save-card">
+        <h2 id="clubTitle"></h2>
+        <p class="pay-lead" data-t="clubHow">When a friend makes their first picture through your link, you each get 1 video pass.</p>
+        <div class="earned"><span class="dots" id="clubDots" aria-hidden="true"></span><span id="clubCount"></span></div>
+        <button id="clubCopy" type="button" class="primary" data-t="clubCopy">Copy my invite link</button>
+        <p class="save-tip" data-t="clubDay">One video pass = 24 hours of video downloads, as many as you like.</p>
+        <button id="clubSupport" type="button" data-t="clubSupport">Or become a supporter: unlimited video downloads, no passes needed</button>
+        <button id="clubClose" type="button" class="quiet" data-t="close">Close</button>
+      </div>
+    </div>
+    <div class="save-sheet" id="paySheet" role="dialog" aria-modal="true" aria-labelledby="payTitle" hidden>
+      <form class="save-card" id="payForm">
+        <h2 id="payTitle" data-t="payTitle">Support Travel Year</h2>
+        <p class="pay-lead" data-t="payLead">Travel Year is free and stays free. If you enjoy it, buy me a coffee and you get:</p>
+        <ul class="pay-list">
+          <li id="payItemClub" data-t="payItemClub" hidden>Unlimited video downloads with no passes needed, plus 5 video passes a day to give to friends</li>
+          <li data-t="payItem1">No site address on your picture and video</li>
+          <li data-t="payItem2">Or your own signature there, like @yourname</li>
+          <li data-t="payItem3">Supporter styles as they are added</li>
+        </ul>
+        <p class="save-tip" id="payPrice" data-t="payPrice">Pay what you want, from US$2. One-time payment, yours to use every year.</p>
+        <a id="payGo" class="button primary" href="#" target="_blank" rel="noopener" data-t="payGo" hidden>Continue to checkout</a>
+        <p class="save-tip" id="paySoon" data-t="paySoon" hidden>Checkout is not open yet. Coming soon.</p>
+        <label class="pay-code"><span data-t="payCode">Already paid? Paste the license key from your receipt</span><input id="payCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
+        <button id="payUnlock" type="submit" data-t="payUnlock">Unlock</button>
+        <p class="save-tip" data-t-html="payFind"></p>
+        <p class="save-tip" id="payNote" role="status"></p>
+        <button id="payClose" type="button" class="quiet" data-t="close">Close</button>
+      </form>
+    </div>
+  </body>
+</html>
